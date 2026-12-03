@@ -1,0 +1,2943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acoustic Ln Percentile &amp; Compliance Estimator — Field &amp; Batch Noise Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Crisp numeric legibility and mobile horizontal overflow guard */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbars for horizontal data tables on mobile */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Non-blocking Toast Notification Banner -->
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastInner" class="bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <span id="toastIcon" class="shrink-0 w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+      <span id="toastMessage" class="leading-snug">Notification</span>
+    </div>
+  </div>
+
+  <!-- Custom Modal Confirmation Dialog (Replaces confirm() cleanly) -->
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 6h18" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Clear All Field Session Logs?</h3>
+          <p id="confirmModalDesc" class="text-xs sm:text-sm text-slate-600 mt-1">
+            This will permanently remove all saved stations from your local browser storage. Make sure you have exported your CSV if needed.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+          Cancel
+        </button>
+        <button type="button" id="confirmModalProceedBtn" class="min-h-[42px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+          Clear All Records
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-teal-600/20 border border-teal-500/40 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <!-- Acoustic Waveform & Compliance Shield SVG Icon -->
+          <svg class="w-6 h-6 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12h2" />
+            <path d="M6 8v8" />
+            <path d="M10 4v16" />
+            <path d="M14 7v10" />
+            <path d="M18 9v6" />
+            <path d="M22 12h-2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Acoustic L<sub>n</sub> Percentile &amp; Compliance Estimator</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-500/30">
+              Tippett d<sub>2</sub>(N) + Regulatory Engine
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Statistical L<sub>n</sub> estimation (L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub>) &amp; environment-specific dB(A) limit verification
+          </p>
+        </div>
+      </div>
+
+      <!-- Auto-Save LocalStorage Status Pill -->
+      <div class="flex flex-wrap items-center gap-2 self-start lg:self-center">
+        <div id="storageStatusPill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-medium text-slate-200">
+          <span id="storageStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="storageStatusText">Auto-Saved Locally (0 records)</span>
+          <span id="storageTimeText" class="text-[11px] font-mono text-slate-400 border-l border-slate-700 pl-2">Ready</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- Primary Mode Switcher Tabs -->
+    <nav aria-label="Calculator Mode" class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5">
+      <button
+        id="tabSingleBtn"
+        type="button"
+        onclick="switchMode('single')"
+        class="min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all bg-teal-700 text-white shadow-sm"
+      >
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <line x1="8" y1="6" x2="16" y2="6" />
+          <line x1="8" y1="10" x2="10" y2="10" />
+          <line x1="14" y1="10" x2="16" y2="10" />
+          <line x1="8" y1="14" x2="10" y2="14" />
+          <line x1="14" y1="14" x2="16" y2="14" />
+          <line x1="8" y1="18" x2="16" y2="18" />
+        </svg>
+        <span>Mode 1: Single-Station</span>
+      </button>
+
+      <button
+        id="tabBatchBtn"
+        type="button"
+        onclick="switchMode('batch')"
+        class="min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all text-slate-700 hover:bg-slate-100"
+      >
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <path d="M8 13h8" />
+          <path d="M8 17h8" />
+        </svg>
+        <span>Mode 2: Batch CSV Upload</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- MODE 1: SINGLE-STATION MANUAL ENTRY & COMPLIANCE                    -->
+    <!-- =================================================================== -->
+    <section id="singleModeSection" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: SLM Readings & Regulatory Environment Configuration -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Meter Readings &amp; Environment</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Configure SLM summary values, duration &amp; location zone</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-semibold">dB(A)</span>
+          </div>
+
+          <!-- Station ID / Location Name -->
+          <div>
+            <label for="stationIdInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Station ID / Location Name
+            </label>
+            <input
+              id="stationIdInput"
+              type="text"
+              value="STN-01"
+              placeholder="e.g., STN-01 North Perimeter Gate"
+              oninput="handleSingleCalculate()"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+            />
+          </div>
+
+          <!-- Optional Device GPS Coordinates Card -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                Optional GPS Coordinates
+              </span>
+              <span id="singleGpsStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700">
+                <span id="singleGpsStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                <span id="singleGpsStatusText">Ready (Optional)</span>
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="fetchSingleGpsBtn"
+                onclick="fetchDeviceGps('single')"
+                class="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition"
+              >
+                <svg class="w-4 h-4 text-teal-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M12 2v3" />
+                  <path d="M12 19v3" />
+                  <path d="M2 12h3" />
+                  <path d="M19 12h3" />
+                  <circle cx="12" cy="12" r="8" />
+                </svg>
+                <span>Fetch Device GPS</span>
+              </button>
+              <button
+                type="button"
+                onclick="clearSingleGps()"
+                class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition"
+              >
+                Clear GPS
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="latInput" class="block text-[11px] font-bold text-slate-600 mb-1">
+                  Latitude (Dec. Deg)
+                </label>
+                <input
+                  id="latInput"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="e.g., 4.815600"
+                  oninput="onManualGpsInput()"
+                  class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+              <div>
+                <label for="lonInput" class="block text-[11px] font-bold text-slate-600 mb-1">
+                  Longitude (Dec. Deg)
+                </label>
+                <input
+                  id="lonInput"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="e.g., 7.049800"
+                  oninput="onManualGpsInput()"
+                  class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2.5 pt-0.5 cursor-pointer select-none">
+              <input
+                id="autoRefreshGpsCheckbox"
+                type="checkbox"
+                onchange="persistSettingsToStorage()"
+                class="w-4 h-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+              />
+              <span class="text-xs font-medium text-slate-700">Auto-refresh GPS after logging each station</span>
+            </label>
+
+            <p id="singleGpsHelpText" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug"></p>
+          </div>
+
+          <!-- Core Acoustic Levels: LAeq, LAmax, LAmin -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div>
+              <label for="laeqInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                L<sub>Aeq</sub> <span class="text-slate-400 font-normal">(dBA)</span>
+              </label>
+              <input
+                id="laeqInput"
+                type="number"
+                step="0.1"
+                inputmode="decimal"
+                value="42.6"
+                oninput="handleSingleCalculate()"
+                class="w-full min-h-[48px] px-2.5 sm:px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+              />
+            </div>
+
+            <div>
+              <label for="lamaxInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                L<sub>Amax</sub> <span class="text-slate-400 font-normal">(dBA)</span>
+              </label>
+              <input
+                id="lamaxInput"
+                type="number"
+                step="0.1"
+                inputmode="decimal"
+                value="47.8"
+                oninput="handleSingleCalculate()"
+                class="w-full min-h-[48px] px-2.5 sm:px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+              />
+            </div>
+
+            <div>
+              <label for="laminInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                L<sub>Amin</sub> <span class="text-slate-400 font-normal">(dBA)</span>
+              </label>
+              <input
+                id="laminInput"
+                type="number"
+                step="0.1"
+                inputmode="decimal"
+                value="38.4"
+                oninput="handleSingleCalculate()"
+                class="w-full min-h-[48px] px-2.5 sm:px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+              />
+            </div>
+          </div>
+
+          <!-- Logged Duration + Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="durationInput" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Averaged Duration (Minutes)
+              </label>
+              <span class="text-xs text-slate-500 font-mono" id="durationSecondsHint">= 300 s</span>
+            </div>
+            <input
+              id="durationInput"
+              type="number"
+              step="0.5"
+              min="0.1"
+              inputmode="decimal"
+              value="5"
+              oninput="handleSingleCalculate()"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
+            />
+            <div class="grid grid-cols-4 gap-2 mt-2" role="group" aria-label="Duration presets">
+              <button type="button" onclick="setDurationPreset(3)" data-preset="3" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
+                3 min
+              </button>
+              <button type="button" onclick="setDurationPreset(5)" data-preset="5" class="preset-btn min-h-[40px] rounded-xl border border-teal-600 bg-teal-50 text-teal-800 text-xs font-bold transition">
+                5 min
+              </button>
+              <button type="button" onclick="setDurationPreset(10)" data-preset="10" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
+                10 min
+              </button>
+              <button type="button" onclick="setDurationPreset(15)" data-preset="15" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
+                15 min
+              </button>
+            </div>
+          </div>
+
+          <!-- Time Weighting Toggle -->
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              Time Weighting Response
+            </span>
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200" role="group" aria-label="Time weighting">
+              <button
+                id="weightSlowBtn"
+                type="button"
+                onclick="setWeighting('Slow')"
+                class="min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-teal-800 shadow-sm border border-slate-200"
+              >
+                Slow (1.0 s)
+              </button>
+              <button
+                id="weightFastBtn"
+                type="button"
+                onclick="setWeighting('Fast')"
+                class="min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900"
+              >
+                Fast (0.125 s)
+              </button>
+            </div>
+          </div>
+
+          <!-- Regulatory Standard & Environment / Location Zone Block -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                Regulatory Location &amp; Limit
+              </span>
+              <span id="activeLimitPill" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">
+                Limit: 50.0 dB(A)
+              </span>
+            </div>
+
+            <!-- Regulatory Standard Selector -->
+            <div>
+              <label for="regFrameworkSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                Regulatory Standard / Guideline
+              </label>
+              <select
+                id="regFrameworkSelect"
+                onchange="onFrameworkChange()"
+                class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="NESREA">NESREA (Nigeria Noise Control Regulations)</option>
+                <option value="FMENV">FMEnv / EGASPIN (Occupational 8-hr, 90 dB(A))</option>
+                <option value="WHO">WHO Community Noise Guidelines</option>
+                <option value="CUSTOM">Custom Site-Specific Limit</option>
+              </select>
+            </div>
+
+            <!-- Environment / Land-Use Location Zone Selector -->
+            <div id="envZoneContainer">
+              <label for="regZoneSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                Environment / Land-Use Location Zone
+              </label>
+              <select
+                id="regZoneSelect"
+                onchange="handleSingleCalculate()"
+                class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600"
+              ></select>
+            </div>
+
+            <!-- Custom Limit Inputs (Shown when CUSTOM standard is chosen) -->
+            <div id="customLimitContainer" class="hidden grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="customDayLimitInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Day Limit dB(A)
+                </label>
+                <input
+                  id="customDayLimitInput"
+                  type="number"
+                  step="0.5"
+                  inputmode="decimal"
+                  value="55"
+                  oninput="handleSingleCalculate()"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+              <div>
+                <label for="customNightLimitInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Night Limit dB(A)
+                </label>
+                <input
+                  id="customNightLimitInput"
+                  type="number"
+                  step="0.5"
+                  inputmode="decimal"
+                  value="45"
+                  oninput="handleSingleCalculate()"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+            </div>
+
+            <!-- Day vs Night Period Segmented Toggle -->
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Assessment Period</span>
+              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/80 rounded-xl" role="group" aria-label="Day or Night period">
+                <button
+                  id="periodDayBtn"
+                  type="button"
+                  onclick="setTimePeriod('Day')"
+                  class="min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-xs flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                  </svg>
+                  <span>Daytime</span>
+                </button>
+                <button
+                  id="periodNightBtn"
+                  type="button"
+                  onclick="setTimePeriod('Night')"
+                  class="min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                  <span>Nighttime</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Action Row -->
+          <div class="pt-0.5 flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onclick="handleSingleCalculate(true)"
+              class="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              <span>Calculate &amp; Check Limit</span>
+            </button>
+            <button
+              type="button"
+              onclick="resetSingleForm()"
+              class="min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Compliance Banner & Calculated Ln Results -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Compliance Verdict &amp; L<sub>n</sub> Percentiles</h2>
+              <p class="text-xs text-slate-500 mt-0.5" id="resultSubtitle">Station STN-01 &bull; 5 min Slow weighting (N = 300)</p>
+            </div>
+            <span id="skewStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Balanced / Near-Gaussian
+            </span>
+          </div>
+
+          <!-- Validation Error Box -->
+          <div id="singleErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-300 p-4 text-rose-900">
+            <div class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <div>
+                <h3 class="text-sm font-bold text-rose-900">Invalid Input Parameters</h3>
+                <p id="singleErrorText" class="text-xs sm:text-sm text-rose-800 mt-1"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Valid Results Container -->
+          <div id="singleResultsContainer" class="space-y-5">
+
+            <!-- Prominent Regulatory Compliance / Exceedance Banner -->
+            <div id="complianceBanner" class="rounded-2xl border-2 border-emerald-500 bg-emerald-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="complianceFlagBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white shadow-xs">
+                    COMPLIANT
+                  </span>
+                  <span id="complianceMarginBadge" class="font-mono text-xs sm:text-sm font-bold text-emerald-900 bg-white/80 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                    -7.4 dB(A) margin
+                  </span>
+                </div>
+                <p id="complianceContextText" class="text-xs sm:text-sm font-semibold text-emerald-950 pt-0.5">
+                  NESREA &mdash; Zone B: Residential Buildings / Estates (Daytime Limit: 50.0 dB(A))
+                </p>
+              </div>
+              <div class="sm:text-right shrink-0 bg-white/80 rounded-xl px-3.5 py-2 border border-emerald-200/80">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">L<sub>Aeq</sub> vs Limit</div>
+                <div class="font-mono text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">
+                  <span id="bannerLeqVal">42.6</span> <span class="text-slate-400 font-normal">/</span> <span id="bannerLimitVal">50.0</span> <span class="text-xs font-semibold text-slate-600">dB(A)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary KPI Cards: LA90, LA10, LA50 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <!-- LA90 Card -->
+              <div class="rounded-2xl bg-sky-50/75 border border-sky-200 p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-sky-900">L<sub>A90</sub> (90% Exceed)</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Background</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5">
+                  <span id="resLA90" class="font-mono text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">40.2</span>
+                  <span class="text-xs font-bold text-slate-600">dB(A)</span>
+                </div>
+                <p class="text-[11px] text-sky-900/80 mt-1.5">Residual ambient baseline level</p>
+              </div>
+
+              <!-- LA10 Card -->
+              <div class="rounded-2xl bg-amber-50/75 border border-amber-200 p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">L<sub>A10</sub> (10% Exceed)</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Intrusive</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5">
+                  <span id="resLA10" class="font-mono text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">44.4</span>
+                  <span class="text-xs font-bold text-slate-600">dB(A)</span>
+                </div>
+                <p class="text-[11px] text-amber-900/80 mt-1.5">Peak / intermittent noise descriptor</p>
+              </div>
+
+              <!-- LA50 Card -->
+              <div class="rounded-2xl bg-teal-50/75 border border-teal-200 p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-teal-900">L<sub>A50</sub> (50% Median)</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-100 text-teal-800">Median</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5">
+                  <span id="resLA50" class="font-mono text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">42.3</span>
+                  <span class="text-xs font-bold text-slate-600">dB(A)</span>
+                </div>
+                <p class="text-[11px] text-teal-900/80 mt-1.5">Statistical midpoint sound level</p>
+              </div>
+            </div>
+
+            <!-- Secondary Statistical Strip: LA05, LA95, Range R, Sigma, d2(N), N -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">L<sub>A05</sub> (dBA)</div>
+                <div id="resLA05" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">45.0</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">L<sub>A95</sub> (dBA)</div>
+                <div id="resLA95" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">39.6</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Range R</div>
+                <div id="resRange" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">9.4 dB</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Est. &sigma;</div>
+                <div id="resSigma" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">1.62 dB</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Tippett d<sub>2</sub></div>
+                <div id="resD2" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">5.76</div>
+              </div>
+              <div class="bg-white rounded-lg p-2.5 border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Samples N</div>
+                <div id="resN" class="font-mono text-sm font-bold text-slate-900 tabular-nums mt-0.5">300</div>
+              </div>
+            </div>
+
+            <!-- Visual Acoustic Distribution Bar with Regulatory Limit Marker -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-700">Acoustic Spread &amp; Regulatory Limit Position</span>
+                <div class="flex items-center gap-3 font-mono text-slate-600">
+                  <span id="limitBarNote" class="text-rose-700 font-bold">Limit: 50.0 dB(A)</span>
+                  <span id="skewRatioLabel">Skew S = 0.45</span>
+                </div>
+              </div>
+
+              <!-- Horizontal Track & Markers -->
+              <div class="relative h-20 select-none pt-6 pb-6">
+                <!-- Base Range Track -->
+                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-3 rounded-full bg-slate-200 border border-slate-300 overflow-hidden">
+                  <!-- Highlighted L90-to-L10 Interdecile Band -->
+                  <div id="interdecileBand" class="absolute top-0 bottom-0 bg-teal-500/35 border-x border-teal-600" style="left: 19%; width: 45%;"></div>
+                </div>
+
+                <!-- LAmin endpoint -->
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col items-start">
+                  <span class="font-mono text-[10px] font-bold text-slate-600 -mt-8">L<sub>min</sub></span>
+                  <div class="w-2.5 h-4 rounded-sm bg-slate-600"></div>
+                  <span id="barLminVal" class="font-mono text-[10px] text-slate-600 mt-1">38.4</span>
+                </div>
+
+                <!-- LAmax endpoint -->
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-end">
+                  <span class="font-mono text-[10px] font-bold text-slate-600 -mt-8">L<sub>max</sub></span>
+                  <div class="w-2.5 h-4 rounded-sm bg-slate-600"></div>
+                  <span id="barLmaxVal" class="font-mono text-[10px] text-slate-600 mt-1">47.8</span>
+                </div>
+
+                <!-- LA90 Marker -->
+                <div id="markerLA90" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-200" style="left: 19%;">
+                  <span class="font-mono text-[10px] font-bold text-sky-800 bg-sky-100 px-1 rounded -mt-9">L90</span>
+                  <div class="w-2.5 h-5 rounded-full bg-sky-600 border-2 border-white shadow"></div>
+                </div>
+
+                <!-- LA50 Marker -->
+                <div id="markerLA50" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-200" style="left: 41.5%;">
+                  <div class="w-2.5 h-5 rounded-full bg-teal-600 border-2 border-white shadow mt-3.5"></div>
+                  <span class="font-mono text-[10px] font-bold text-teal-800 bg-teal-100 px-1 rounded mt-0.5">L50</span>
+                </div>
+
+                <!-- LAeq Marker -->
+                <div id="markerLAeq" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-200" style="left: 44.7%;">
+                  <span class="font-mono text-[10px] font-bold text-slate-900 bg-slate-200 px-1 rounded -mt-9">Leq</span>
+                  <div class="w-3 h-3 rotate-45 bg-slate-900 border border-white shadow"></div>
+                </div>
+
+                <!-- LA10 Marker -->
+                <div id="markerLA10" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-200" style="left: 63.8%;">
+                  <span class="font-mono text-[10px] font-bold text-amber-900 bg-amber-100 px-1 rounded -mt-9">L10</span>
+                  <div class="w-2.5 h-5 rounded-full bg-amber-500 border-2 border-white shadow"></div>
+                </div>
+
+                <!-- Regulatory Limit Dashed Vertical Marker -->
+                <div id="markerLimit" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-200 z-10" style="left: 96%;">
+                  <div class="h-9 border-l-2 border-dashed border-rose-600"></div>
+                  <span id="markerLimitLabel" class="font-mono text-[10px] font-extrabold text-rose-700 bg-rose-100 border border-rose-300 px-1.5 py-0.2 rounded mt-0.5 whitespace-nowrap">
+                    LIMIT 50.0
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Screening & Skewness Diagnostic Banner -->
+            <div id="guidanceBanner" class="rounded-xl bg-teal-50/80 border border-teal-200 p-3.5 text-xs text-teal-950 leading-relaxed">
+              <strong class="font-bold">Diagnostic Note:</strong>
+              <span id="guidanceText">
+                L<sub>Aeq</sub> lies near the center of the acoustic range. Estimated L<sub>n</sub> percentiles are Tippett Gaussian screening approximations and do not substitute for directly logged SLM percentiles in formal compliance submissions.
+              </span>
+            </div>
+
+            <!-- Action Buttons: Copy Summary & Log Station -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onclick="copySingleResults()"
+                class="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition"
+              >
+                <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>Copy Summary</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="addToSessionLog()"
+                class="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+              >
+                <svg class="w-4 h-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Log Station to Session</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistent Field Session Log Card -->
+      <div id="sessionLogCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">Persistent Field Session Log (<span id="sessionLogCount">0</span> Stations)</h3>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Saved in Browser
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Automatically stored in localStorage across page reloads and mobile browser restarts</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="exportSessionLogCsv()"
+              class="min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Export Session CSV</span>
+            </button>
+            <button
+              type="button"
+              onclick="promptClearSessionLog()"
+              class="min-h-[42px] px-3.5 py-2 rounded-xl border border-rose-300 bg-rose-50/60 hover:bg-rose-100 text-rose-800 font-semibold text-xs sm:text-sm transition"
+            >
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto table-scroll border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-900 text-white font-semibold">
+              <tr>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap">Station ID</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Latitude</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Longitude</th>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap">Environment / Zone</th>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap">Period</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Limit</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Aeq</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Delta</th>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap">Compliance Flag</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-amber-300">L<sub>A10</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-teal-300">L<sub>A50</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Amax</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Amin</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Dur</th>
+                <th class="px-3 py-2.5 text-left whitespace-nowrap">Wt</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap">Del</th>
+              </tr>
+            </thead>
+            <tbody id="sessionLogBody" class="divide-y divide-slate-100 bg-white font-mono tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODE 2: BATCH CSV UPLOAD & MULTI-STATION COMPLIANCE PROCESSOR       -->
+    <!-- =================================================================== -->
+    <section id="batchModeSection" class="hidden space-y-6">
+
+      <!-- Batch Upload & Default Regulatory Fallback Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Batch Multi-Station L<sub>n</sub> &amp; Compliance Processor</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Upload CSV with <code class="font-mono text-slate-700">Station</code>, <code class="font-mono text-slate-700">LAeq</code>, <code class="font-mono text-slate-700">LAmax</code>, <code class="font-mono text-slate-700">LAmin</code>, plus optional <code class="font-mono text-slate-700">Latitude</code>, <code class="font-mono text-slate-700">Longitude</code>, <code class="font-mono text-slate-700">Environment</code>, <code class="font-mono text-slate-700">Period</code>, <code class="font-mono text-slate-700">Limit_dBA</code>, <code class="font-mono text-slate-700">Duration_min</code> &amp; <code class="font-mono text-slate-700">Weighting</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="downloadSampleTemplate()"
+            class="min-h-[44px] px-4 py-2 rounded-xl border border-teal-600 bg-teal-50 hover:bg-teal-100 text-teal-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 transition"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Sample CSV</span>
+          </button>
+        </div>
+
+        <!-- Configurable Batch Fallback Defaults -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              Batch Fallback Defaults <span class="font-normal normal-case text-slate-500">(used when optional columns are omitted in CSV)</span>
+            </span>
+            <span id="batchDefaultLimitBadge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">
+              Fallback Limit: 50.0 dB(A)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <!-- Default Framework -->
+            <div>
+              <label for="batchDefaultFramework" class="block text-xs font-semibold text-slate-700 mb-1">
+                Default Standard
+              </label>
+              <select
+                id="batchDefaultFramework"
+                onchange="onBatchFrameworkChange()"
+                class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="NESREA">NESREA</option>
+                <option value="FMENV">FMEnv / EGASPIN (Occupational 8-hr)</option>
+                <option value="WHO">WHO Guidelines</option>
+                <option value="CUSTOM">Custom Limit</option>
+              </select>
+            </div>
+
+            <!-- Default Environment Zone -->
+            <div class="lg:col-span-2">
+              <label for="batchDefaultZone" class="block text-xs font-semibold text-slate-700 mb-1">
+                Default Environment / Zone
+              </label>
+              <select
+                id="batchDefaultZone"
+                onchange="onBatchDefaultsChange()"
+                class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              ></select>
+            </div>
+
+            <!-- Default Period -->
+            <div>
+              <label for="batchDefaultPeriod" class="block text-xs font-semibold text-slate-700 mb-1">
+                Default Period
+              </label>
+              <select
+                id="batchDefaultPeriod"
+                onchange="onBatchDefaultsChange()"
+                class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="Day" selected>Daytime</option>
+                <option value="Night">Nighttime</option>
+              </select>
+            </div>
+
+            <!-- Default Duration & Weighting Combined -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="batchDefaultDuration" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Dur (min)
+                </label>
+                <input
+                  id="batchDefaultDuration"
+                  type="number"
+                  step="0.5"
+                  min="0.1"
+                  inputmode="decimal"
+                  value="5"
+                  onchange="onBatchDefaultsChange()"
+                  class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+              <div>
+                <label for="batchDefaultWeighting" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Weight
+                </label>
+                <select
+                  id="batchDefaultWeighting"
+                  onchange="onBatchDefaultsChange()"
+                  class="w-full min-h-[42px] px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <option value="Slow" selected>Slow</option>
+                  <option value="Fast">Fast</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drag & Drop / File Picker Zone -->
+        <div
+          id="dropZone"
+          onclick="document.getElementById('csvFileInput').click()"
+          class="cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 hover:border-teal-600 bg-slate-50/70 hover:bg-teal-50/30 p-6 sm:p-8 text-center transition flex flex-col items-center justify-center gap-2.5"
+        >
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" onchange="handleFileSelect(event)" />
+          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm sm:text-base font-bold text-slate-900">Tap to choose a CSV file or drag &amp; drop here</p>
+            <p class="text-xs text-slate-500 mt-1" id="uploadedFileName">Matches Environment/Zone keywords (e.g. Residential, Industrial, Hospital, Commercial) &amp; Day/Night automatically</p>
+          </div>
+        </div>
+
+        <!-- Direct CSV Paste Accordion (Mobile Copy-Paste Friendly) -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <button
+            type="button"
+            onclick="togglePasteCsvBox()"
+            class="w-full min-h-[44px] px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-left text-xs sm:text-sm font-bold text-slate-700 flex items-center justify-between transition"
+          >
+            <span>Or Paste Raw CSV Text Directly (Mobile Copy-Paste)</span>
+            <svg id="pasteChevron" class="w-4 h-4 text-slate-500 transform transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          <div id="pasteCsvContainer" class="hidden p-4 bg-white border-t border-slate-200 space-y-3">
+            <textarea
+              id="pasteCsvTextarea"
+              rows="5"
+              placeholder="Station,Latitude,Longitude,Environment,Period,LAeq,LAmax,LAmin,Duration_min,Weighting&#10;STN-01,4.815600,7.049800,Residential,Day,48.2,54.1,43.0,5,Slow&#10;STN-02,4.821400,7.053200,Industrial Perimeter,Night,64.8,72.4,58.1,10,Fast"
+              class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            ></textarea>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onclick="loadSampleIntoPasteBox()"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700"
+              >
+                Load Sample Data
+              </button>
+              <button
+                type="button"
+                onclick="processPastedCsv()"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-bold text-white"
+              >
+                Process Pasted CSV
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batch Device GPS Backfill Utility -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                Batch Device GPS Utility
+              </span>
+              <span id="batchGpsStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700">
+                <span id="batchGpsStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                <span id="batchGpsStatusText">No Device GPS Locked</span>
+              </span>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+              <input
+                id="batchFillBlankGpsCheckbox"
+                type="checkbox"
+                onchange="onBatchFillBlankToggle()"
+                class="w-4 h-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+              />
+              <span class="text-xs font-medium text-slate-700">Fill blank GPS rows with current device GPS (existing CSV coordinates stay untouched)</span>
+            </label>
+          </div>
+          <button
+            type="button"
+            id="fetchBatchGpsBtn"
+            onclick="fetchDeviceGps('batch')"
+            class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 shrink-0 transition"
+          >
+            <svg class="w-4 h-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3" />
+              <path d="M12 19v3" />
+              <path d="M2 12h3" />
+              <path d="M19 12h3" />
+              <circle cx="12" cy="12" r="8" />
+            </svg>
+            <span>Fetch Device GPS</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Batch Results Card -->
+      <div id="batchResultsCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Batch Multi-Station L<sub>n</sub> &amp; Compliance Results</h3>
+            <p class="text-xs text-slate-500 mt-0.5" id="batchSourceLabel">Processed CSV dataset</p>
+          </div>
+          <button
+            type="button"
+            onclick="downloadBatchCsv()"
+            class="min-h-[48px] px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download Calculated CSV</span>
+          </button>
+        </div>
+
+        <!-- Batch Summary KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+            <div class="text-xs font-semibold text-slate-500">Total Stations</div>
+            <div id="kpiTotalRows" class="font-mono text-2xl font-extrabold text-slate-900 mt-0.5 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
+            <div class="text-xs font-semibold text-emerald-800">Compliant Stations</div>
+            <div id="kpiCompliantRows" class="font-mono text-2xl font-extrabold text-emerald-900 mt-0.5 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5">
+            <div class="text-xs font-semibold text-rose-800">Exceedance Count</div>
+            <div id="kpiExceedanceRows" class="font-mono text-2xl font-extrabold text-rose-900 mt-0.5 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5">
+            <div class="text-xs font-semibold text-sky-800">Mean L<sub>Aeq</sub></div>
+            <div id="kpiMeanLaeq" class="font-mono text-2xl font-extrabold text-sky-900 mt-0.5 tabular-nums">--</div>
+          </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1" role="group" aria-label="Filter batch rows">
+            <button
+              type="button"
+              id="filterAllBtn"
+              onclick="setBatchFilter('all')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition"
+            >
+              All (<span id="filterAllCount">0</span>)
+            </button>
+            <button
+              type="button"
+              id="filterExceedBtn"
+              onclick="setBatchFilter('exceedance')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold text-rose-800 hover:bg-rose-50 transition"
+            >
+              Exceedances Only (<span id="filterExceedCount">0</span>)
+            </button>
+            <button
+              type="button"
+              id="filterCompliantBtn"
+              onclick="setBatchFilter('compliant')"
+              class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition"
+            >
+              Compliant Only (<span id="filterCompliantCount">0</span>)
+            </button>
+          </div>
+          <span id="batchInvalidHint" class="hidden text-xs font-semibold text-rose-700"></span>
+        </div>
+
+        <!-- Responsive Batch Results Table -->
+        <div class="overflow-x-auto table-scroll border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-900 text-white font-semibold">
+              <tr>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Station ID</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Latitude</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Longitude</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Standard &amp; Zone</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Period</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Limit</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Aeq</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Delta</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Compliance Flag</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-amber-300">L<sub>A10</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-teal-300">L<sub>A50</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Amax</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Amin</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Dur / Wt</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">&sigma;</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Skew Diagnostic</th>
+              </tr>
+            </thead>
+            <tbody id="batchResultsBody" class="divide-y divide-slate-100 bg-white font-mono tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- COLLAPSIBLE METHODOLOGY & REGULATORY REFERENCE TABLE                -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <button
+        type="button"
+        id="methodologyToggleBtn"
+        onclick="toggleMethodology()"
+        aria-expanded="false"
+        class="w-full min-h-[52px] px-4 sm:px-6 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-slate-50 transition"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-mono text-xs font-bold">f(x)</span>
+          <span class="text-sm sm:text-base font-bold text-slate-900">Methodology, Tippett d<sub>2</sub>(N) Formulation &amp; Regulatory Thresholds</span>
+        </div>
+        <svg id="methodologyChevron" class="w-5 h-5 text-slate-500 transform transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      <div id="methodologyPanel" class="hidden border-t border-slate-200 px-4 sm:px-6 py-5 bg-slate-50/60 text-xs sm:text-sm text-slate-700 space-y-4 leading-relaxed">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <h3 class="font-bold text-slate-900">1. Sample Count &amp; Tippett Range Factor d<sub>2</sub>(N)</h3>
+            <p>
+              For logged duration <em>T</em> (minutes) and time-weighting interval &Delta;<em>t</em> (<strong>1.0 s</strong> for Slow; <strong>0.125 s</strong> for Fast), <code class="font-mono bg-slate-100 px-1 rounded">N = max(2, round(60 &times; T / &Delta;t))</code>. Tippett's exact expected normal range factor is evaluated via 1,600-step midpoint quadrature over <code class="font-mono bg-slate-100 px-1 rounded">z &isin; [-8, 8]</code>:
+            </p>
+            <div class="font-mono text-xs bg-slate-900 text-teal-300 p-2.5 rounded-lg overflow-x-auto">
+              d<sub>2</sub>(N) = &int;<sub>-8</sub><sup>8</sup> [1 &minus; &Phi;(z)<sup>N</sup> &minus; (1 &minus; &Phi;(z))<sup>N</sup>] dz
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <h3 class="font-bold text-slate-900">2. Gaussian Acoustic Exceedance &amp; Limit Evaluation</h3>
+            <p>
+              With <code class="font-mono bg-slate-100 px-1 rounded">&sigma; = (L<sub>Amax</sub> &minus; L<sub>Amin</sub>) / d<sub>2</sub>(N)</code> and median <code class="font-mono bg-slate-100 px-1 rounded">L<sub>A50</sub> = L<sub>Aeq</sub> &minus; 0.115&sigma;<sup>2</sup></code>:
+            </p>
+            <div class="font-mono text-xs bg-slate-900 text-teal-300 p-2.5 rounded-lg space-y-1 overflow-x-auto">
+              <div>L<sub>A10</sub> = L<sub>A50</sub> + 1.2816&sigma; &nbsp;|&nbsp; L<sub>A90</sub> = L<sub>A50</sub> &minus; 1.2816&sigma;</div>
+              <div>L<sub>A05</sub> = L<sub>A50</sub> + 1.6449&sigma; &nbsp;|&nbsp; L<sub>A95</sub> = L<sub>A50</sub> &minus; 1.6449&sigma;</div>
+              <div>&Delta; = L<sub>Aeq</sub> &minus; L<sub>limit</sub> &rarr; EXCEEDANCE if &Delta; &gt; 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-950 text-xs">
+          <strong>Field &amp; Regulatory Guidance:</strong> Compliance flags compare measured <code class="font-mono">L<sub>Aeq</sub></code> against the selected land-use zone limit for Daytime or Nighttime. Estimated <code class="font-mono">L<sub>n</sub></code> percentiles assume an approximately normal level distribution; when impulsive peaks skew <code class="font-mono">S = (L<sub>Aeq</sub> &minus; L<sub>Amin</sub>)/(L<sub>Amax</sub> &minus; L<sub>Amin</sub>) &gt; 0.65</code>, always verify with directly logged SLM percentile histograms. Regulatory limits are usually defined over the full day (06:00&ndash;22:00) or night (22:00&ndash;06:00) period, so a short-sample L<sub>Aeq</sub> comparison is a screening check only. WHO dwelling, bedroom and hospital-ward values are <em>indoor</em> guideline values. The FMEnv / EGASPIN 90 dB(A) value is an 8-hour worker exposure limit (FMEnv Table 4.2): it applies to the daily exposure L<sub>EX,8h</sub>, not to community or boundary noise.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Acoustic L<sub>n</sub> Percentile &amp; Compliance Estimator &bull; Environmental &amp; Industrial Noise Tool</span>
+      <span class="font-mono">LocalStorage Auto-Save &bull; NESREA / FMEnv / WHO Rules Engine</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ACOUSTIC, REGULATORY & PERSISTENCE ENGINE                  -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // Storage Keys
+    const STORAGE_KEYS = {
+      SESSION_LOG: 'acoustic_ln_session_log_v2',
+      SETTINGS: 'acoustic_ln_settings_v2'
+    };
+
+    // Structured Environment / Location-Based Regulatory Standards Database
+    const REGULATORY_STANDARDS = {
+      NESREA: {
+        name: 'NESREA',
+        fullName: 'NESREA (Nigeria Noise Standards & Control Regulations)',
+        zones: [
+          {
+            id: 'NESREA_A',
+            code: 'Zone A',
+            label: 'Zone A: Hospital, Convalescence / Aged Home, Higher Learning, Library & Recreational Sites',
+            day: 45,
+            night: 35,
+            keywords: ['zonea', 'hospital', 'school', 'educational', 'university', 'library', 'convalescence', 'sanatorium', 'clinic', 'recreational']
+          },
+          {
+            id: 'NESREA_B',
+            code: 'Zone B',
+            label: 'Zone B: Residential Buildings / Estates',
+            day: 50,
+            night: 35,
+            keywords: ['zoneb', 'residential', 'estate', 'housing', 'hostcommunity', 'village']
+          },
+          {
+            id: 'NESREA_C',
+            code: 'Zone C',
+            label: 'Zone C: Mixed Residential with Commercial & Entertainment',
+            day: 55,
+            night: 45,
+            keywords: ['zonec', 'mixed', 'entertainment', 'urban']
+          },
+          {
+            id: 'NESREA_D',
+            code: 'Zone D',
+            label: 'Zone D: Residential + Industry / Small-Scale Production + Commerce',
+            day: 60,
+            night: 50,
+            keywords: ['zoned', 'commercial', 'commerce', 'smallscale', 'market']
+          },
+          {
+            id: 'NESREA_E',
+            code: 'Zone E',
+            label: 'Zone E: Industrial Facility — Outside Perimeter Fence',
+            day: 70,
+            night: 60,
+            keywords: ['zonee', 'industrial', 'perimeter', 'fence', 'factory', 'facility', 'plant', 'rig', 'flowstation']
+          }
+        ]
+      },
+      FMENV: {
+        name: 'FMEnv / EGASPIN',
+        fullName: 'FMEnv / EGASPIN (Nigeria Occupational Noise Exposure Limit)',
+        // FMEnv Guidelines & Standards, Ch. 4, Table 4.2 and EGASPIN: 90 dB(A) for an 8-hour
+        // working period (unprotected ears). These are worker-exposure limits, not community limits.
+        zones: [
+          {
+            id: 'FMENV_WORK',
+            code: 'Occupational 8-hr (workers)',
+            label: 'Occupational Work Area: 8-hr Worker Exposure (not a community limit)',
+            day: 90,
+            night: 90,
+            keywords: ['occupational', 'workarea', 'workplace', 'worker', 'plant', 'compressor', 'generator', 'turbine', '8hr']
+          }
+        ]
+      },
+      WHO: {
+        name: 'WHO Guidelines',
+        fullName: 'WHO Community Noise Guidelines',
+        zones: [
+          {
+            id: 'WHO_WARD',
+            code: 'Hospital Ward (indoor)',
+            label: 'Hospital Ward Rooms (indoor guideline value)',
+            day: 30,
+            night: 30,
+            keywords: ['hospital', 'ward', 'clinic']
+          },
+          {
+            id: 'WHO_HOSP',
+            code: 'Dwelling / Bedroom (indoor)',
+            label: 'Dwelling Indoors (Day) / Bedroom (Night) (indoor guideline values)',
+            day: 35,
+            night: 30,
+            keywords: ['dwelling', 'indoor', 'bedroom', 'school', 'classroom', 'sensitive']
+          },
+          {
+            id: 'WHO_MOD',
+            code: 'Outdoor Moderate',
+            label: 'Outdoor Living Area — Moderate Annoyance',
+            day: 50,
+            night: 40,
+            keywords: ['moderate', 'garden', 'park', 'quietresidential']
+          },
+          {
+            id: 'WHO_SER',
+            code: 'Outdoor Serious Annoy.',
+            label: 'Outdoor Living Area — Serious Annoyance',
+            day: 55,
+            night: 45,
+            keywords: ['residential', 'serious', 'outdoor', 'living']
+          },
+          {
+            id: 'WHO_IND',
+            code: 'Industrial / Traffic',
+            label: 'Industrial / Commercial Traffic',
+            day: 70,
+            night: 70,
+            keywords: ['industrial', 'commercial', 'traffic', 'corridor', 'highway']
+          }
+        ]
+      },
+      CUSTOM: {
+        name: 'Custom Limit',
+        fullName: 'Custom Site-Specific Limit',
+        zones: [
+          {
+            id: 'CUSTOM_SITE',
+            code: 'Custom Site',
+            label: 'Custom Site-Specific Threshold',
+            day: 55,
+            night: 45,
+            keywords: ['custom']
+          }
+        ]
+      }
+    };
+
+    // Global Application State
+    const appState = {
+      activeMode: 'single',
+      weighting: 'Slow',
+      period: 'Day',
+      lastSingleResult: null,
+      sessionLog: [],
+      batchRecords: [],
+      batchSourceName: '',
+      batchFilter: 'all',
+      lastRawCsvText: '',
+      d2Cache: new Map(),
+      storageAvailable: true,
+      singleGpsAccuracy: null,
+      batchDeviceGps: null
+    };
+
+    // =========================================================================
+    // 1. LOCALSTORAGE PERSISTENCE HELPERS (Wrapped in try/catch)
+    // =========================================================================
+
+    function updateStorageIndicator(lastSavedTimeStr = null) {
+      const textEl = document.getElementById('storageStatusText');
+      const timeEl = document.getElementById('storageTimeText');
+      const dotEl = document.getElementById('storageStatusDot');
+
+      if (!appState.storageAvailable) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        textEl.textContent = `Session Memory Only (${appState.sessionLog.length} records)`;
+        timeEl.textContent = 'Storage Restricted';
+        return;
+      }
+
+      dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      textEl.textContent = `Auto-Saved Locally (${appState.sessionLog.length} record${appState.sessionLog.length === 1 ? '' : 's'})`;
+      if (lastSavedTimeStr) {
+        timeEl.textContent = lastSavedTimeStr;
+      }
+    }
+
+    function formatClockTime(dateObj = new Date()) {
+      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function persistSessionLogToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SESSION_LOG, JSON.stringify(appState.sessionLog));
+        appState.storageAvailable = true;
+        updateStorageIndicator(formatClockTime());
+      } catch (err) {
+        appState.storageAvailable = false;
+        updateStorageIndicator();
+      }
+    }
+
+    function persistSettingsToStorage() {
+      try {
+        const settingsPayload = {
+          framework: document.getElementById('regFrameworkSelect').value,
+          zoneId: document.getElementById('regZoneSelect').value,
+          period: appState.period,
+          customDayLimit: document.getElementById('customDayLimitInput').value,
+          customNightLimit: document.getElementById('customNightLimitInput').value,
+          durationMin: document.getElementById('durationInput').value,
+          weighting: appState.weighting,
+          autoRefreshGps: document.getElementById('autoRefreshGpsCheckbox').checked,
+          batchDefaultFramework: document.getElementById('batchDefaultFramework').value,
+          batchDefaultZone: document.getElementById('batchDefaultZone').value,
+          batchDefaultPeriod: document.getElementById('batchDefaultPeriod').value,
+          batchDefaultDuration: document.getElementById('batchDefaultDuration').value,
+          batchDefaultWeighting: document.getElementById('batchDefaultWeighting').value
+        };
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settingsPayload));
+        appState.storageAvailable = true;
+        updateStorageIndicator(formatClockTime());
+      } catch (err) {
+        appState.storageAvailable = false;
+        updateStorageIndicator();
+      }
+    }
+
+    function restoreFromStorage() {
+      // Populate dropdowns first with defaults
+      populateZoneDropdown('regZoneSelect', 'NESREA', 'NESREA_B');
+      populateZoneDropdown('batchDefaultZone', 'NESREA', 'NESREA_B');
+
+      try {
+        // Restore settings
+        const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (rawSettings) {
+          const s = JSON.parse(rawSettings);
+          if (s.framework && REGULATORY_STANDARDS[s.framework]) {
+            document.getElementById('regFrameworkSelect').value = s.framework;
+            populateZoneDropdown('regZoneSelect', s.framework, s.zoneId);
+            toggleCustomLimitFields(s.framework === 'CUSTOM');
+          }
+          if (s.customDayLimit !== undefined) {
+            document.getElementById('customDayLimitInput').value = s.customDayLimit;
+          }
+          if (s.customNightLimit !== undefined) {
+            document.getElementById('customNightLimitInput').value = s.customNightLimit;
+          }
+          if (s.period === 'Night' || s.period === 'Day') {
+            appState.period = s.period;
+            applyPeriodButtonVisuals(s.period);
+          }
+          if (s.durationMin !== undefined && parseFloat(s.durationMin) > 0) {
+            document.getElementById('durationInput').value = s.durationMin;
+          }
+          if (s.weighting === 'Fast' || s.weighting === 'Slow') {
+            appState.weighting = s.weighting;
+            applyWeightingButtonVisuals(s.weighting);
+          }
+          if (typeof s.autoRefreshGps === 'boolean') {
+            document.getElementById('autoRefreshGpsCheckbox').checked = s.autoRefreshGps;
+          }
+          if (s.batchDefaultFramework && REGULATORY_STANDARDS[s.batchDefaultFramework]) {
+            document.getElementById('batchDefaultFramework').value = s.batchDefaultFramework;
+            populateZoneDropdown('batchDefaultZone', s.batchDefaultFramework, s.batchDefaultZone);
+          }
+          if (s.batchDefaultPeriod) {
+            document.getElementById('batchDefaultPeriod').value = s.batchDefaultPeriod;
+          }
+          if (s.batchDefaultDuration) {
+            document.getElementById('batchDefaultDuration').value = s.batchDefaultDuration;
+          }
+          if (s.batchDefaultWeighting) {
+            document.getElementById('batchDefaultWeighting').value = s.batchDefaultWeighting;
+          }
+        }
+
+        // Restore saved Field Session Log
+        const rawLog = localStorage.getItem(STORAGE_KEYS.SESSION_LOG);
+        if (rawLog) {
+          const parsedLog = JSON.parse(rawLog);
+          if (Array.isArray(parsedLog)) {
+            appState.sessionLog = parsedLog;
+          }
+        }
+
+        appState.storageAvailable = true;
+        updateStorageIndicator(appState.sessionLog.length > 0 ? 'Restored' : 'Ready');
+      } catch (err) {
+        appState.storageAvailable = false;
+        updateStorageIndicator();
+      }
+    }
+
+    // =========================================================================
+    // 1B. DEVICE GPS GEOLOCATION ENGINE
+    // =========================================================================
+
+    function setGpsBadgeState(target, state, labelText) {
+      const badge = document.getElementById(target === 'batch' ? 'batchGpsStatusBadge' : 'singleGpsStatusBadge');
+      const dot = document.getElementById(target === 'batch' ? 'batchGpsStatusDot' : 'singleGpsStatusDot');
+      const text = document.getElementById(target === 'batch' ? 'batchGpsStatusText' : 'singleGpsStatusText');
+      if (!badge || !dot || !text) return;
+
+      text.textContent = labelText;
+      if (state === 'acquiring') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+      } else if (state === 'locked') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+      } else if (state === 'manual') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-600';
+      } else if (state === 'error') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-900 border border-rose-300';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-600';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+      }
+    }
+
+    function normalizeCoordinateInput(rawVal, minAllowed, maxAllowed) {
+      if (rawVal === null || rawVal === undefined) return '';
+      const trimmed = String(rawVal).trim();
+      if (!trimmed) return '';
+      const num = parseFloat(trimmed);
+      if (!Number.isFinite(num) || num < minAllowed || num > maxAllowed) return '';
+      return num.toFixed(6);
+    }
+
+    function onManualGpsInput() {
+      appState.singleGpsAccuracy = null;
+      const latStr = document.getElementById('latInput').value.trim();
+      const lonStr = document.getElementById('lonInput').value.trim();
+      document.getElementById('singleGpsHelpText').classList.add('hidden');
+      if (!latStr && !lonStr) {
+        setGpsBadgeState('single', 'ready', 'Ready (Optional)');
+      } else {
+        setGpsBadgeState('single', 'manual', 'Manual Coordinates');
+      }
+      handleSingleCalculate(false);
+    }
+
+    function clearSingleGps() {
+      document.getElementById('latInput').value = '';
+      document.getElementById('lonInput').value = '';
+      appState.singleGpsAccuracy = null;
+      document.getElementById('singleGpsHelpText').classList.add('hidden');
+      setGpsBadgeState('single', 'ready', 'Ready (Optional)');
+      handleSingleCalculate(false);
+      showToast('Cleared GPS coordinates.');
+    }
+
+    function fetchDeviceGps(target = 'single', silent = false) {
+      const helpEl = document.getElementById('singleGpsHelpText');
+      if (!navigator.geolocation) {
+        const msg = 'Geolocation API is not supported by this browser. You can enter Latitude/Longitude manually.';
+        setGpsBadgeState(target, 'error', 'GPS Unavailable');
+        if (target === 'single' && helpEl) {
+          helpEl.textContent = msg;
+          helpEl.classList.remove('hidden');
+        }
+        if (!silent) showToast(msg, 'error');
+        return;
+      }
+
+      setGpsBadgeState(target, 'acquiring', 'Acquiring GPS fix...');
+      if (target === 'single' && helpEl) helpEl.classList.add('hidden');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latFormatted = pos.coords.latitude.toFixed(6);
+          const lonFormatted = pos.coords.longitude.toFixed(6);
+          const accMeters = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : null;
+          const accTag = accMeters !== null ? `Locked ±${accMeters}m` : 'GPS Locked';
+
+          if (target === 'single') {
+            document.getElementById('latInput').value = latFormatted;
+            document.getElementById('lonInput').value = lonFormatted;
+            appState.singleGpsAccuracy = accMeters;
+            setGpsBadgeState('single', 'locked', accTag);
+            handleSingleCalculate(false);
+          } else {
+            appState.batchDeviceGps = {
+              lat: latFormatted,
+              lon: lonFormatted,
+              accuracy: accMeters
+            };
+            setGpsBadgeState('batch', 'locked', `${latFormatted}, ${lonFormatted} (${accTag})`);
+            if (document.getElementById('batchFillBlankGpsCheckbox').checked && appState.lastRawCsvText) {
+              parseAndComputeBatchCsv(appState.lastRawCsvText, appState.batchSourceName || 'Uploaded CSV');
+            }
+          }
+
+          if (!silent) {
+            showToast(`GPS locked: ${latFormatted}, ${lonFormatted}${accMeters !== null ? ` (±${accMeters} m)` : ''}`);
+          }
+        },
+        (err) => {
+          let friendlyMsg = 'Unable to acquire device GPS fix. You can type coordinates manually.';
+          if (err && err.code === 1) {
+            friendlyMsg = 'Location permission denied or blocked (note: some mobile browsers block GPS on local file:// pages unless opened via HTTPS/localhost). Manual entry remains enabled.';
+          } else if (err && err.code === 2) {
+            friendlyMsg = 'Device GPS position unavailable. Enable Location/GPS in your phone settings or enter coordinates manually.';
+          } else if (err && err.code === 3) {
+            friendlyMsg = 'GPS request timed out (12 s). Move to an open sky view or enter coordinates manually.';
+          }
+
+          setGpsBadgeState(target, 'error', 'GPS Denied / Blocked');
+          if (target === 'single' && helpEl) {
+            helpEl.textContent = friendlyMsg;
+            helpEl.classList.remove('hidden');
+          }
+          if (!silent) showToast(friendlyMsg, 'warning');
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function onBatchFillBlankToggle() {
+      const checked = document.getElementById('batchFillBlankGpsCheckbox').checked;
+      if (checked && !appState.batchDeviceGps) {
+        fetchDeviceGps('batch', false);
+      } else if (appState.lastRawCsvText) {
+        parseAndComputeBatchCsv(appState.lastRawCsvText, appState.batchSourceName || 'Uploaded CSV');
+      }
+    }
+
+    // =========================================================================
+    // 2. MATHEMATICAL & ACOUSTIC ENGINE
+    // =========================================================================
+
+    /**
+     * High-precision error function erf(x) (Abramowitz & Stegun 7.1.26)
+     */
+    function erf(x) {
+      const sign = x >= 0 ? 1 : -1;
+      const absX = Math.abs(x);
+      const a1 = 0.254829592;
+      const a2 = -0.284496736;
+      const a3 = 1.421413741;
+      const a4 = -1.453152027;
+      const a5 = 1.061405429;
+      const p = 0.3275911;
+
+      const t = 1.0 / (1.0 + p * absX);
+      const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-absX * absX);
+      return sign * y;
+    }
+
+    /**
+     * Standard Normal Cumulative Distribution Function Phi(z)
+     */
+    function normalCdf(z) {
+      return 0.5 * (1.0 + erf(z / Math.SQRT2));
+    }
+
+    /**
+     * Exact Tippett expected normal range factor d2(N) via 1,600-step midpoint quadrature
+     * from z = -8 to +8: integral [1 - Phi(z)^N - (1 - Phi(z))^N] dz
+     */
+    function computeTippettD2(N) {
+      const sampleCount = Math.max(2, Math.round(N));
+      if (appState.d2Cache.has(sampleCount)) {
+        return appState.d2Cache.get(sampleCount);
+      }
+
+      const zMin = -8.0;
+      const zMax = 8.0;
+      const steps = 1600;
+      const dz = (zMax - zMin) / steps; // 0.01
+      let integral = 0.0;
+
+      for (let i = 0; i < steps; i++) {
+        const zMid = zMin + (i + 0.5) * dz;
+        const phi = normalCdf(zMid);
+        const oneMinusPhi = 1.0 - phi;
+        const integrand = 1.0 - Math.pow(phi, sampleCount) - Math.pow(oneMinusPhi, sampleCount);
+        integral += integrand * dz;
+      }
+
+      appState.d2Cache.set(sampleCount, integral);
+      return integral;
+    }
+
+    /**
+     * Resolve regulatory limit and metadata for a station
+     */
+    function resolveRegulatoryRule({ frameworkKey, zoneId, period, explicitLimit, customDay, customNight }) {
+      const normPeriod = String(period || 'Day').trim().toLowerCase().startsWith('n') ? 'Night' : 'Day';
+      const fwKey = REGULATORY_STANDARDS[frameworkKey] ? frameworkKey : 'NESREA';
+      const fwObj = REGULATORY_STANDARDS[fwKey];
+
+      let zoneObj = fwObj.zones.find((z) => z.id === zoneId) || fwObj.zones[0];
+      let limitVal = normPeriod === 'Night' ? zoneObj.night : zoneObj.day;
+      let standardLabel = fwObj.name;
+      let zoneLabel = zoneObj.label;
+
+      if (fwKey === 'CUSTOM') {
+        const dLim = parseFloat(customDay);
+        const nLim = parseFloat(customNight);
+        limitVal = normPeriod === 'Night'
+          ? (Number.isFinite(nLim) && nLim > 0 ? nLim : 45)
+          : (Number.isFinite(dLim) && dLim > 0 ? dLim : 55);
+      }
+
+      // Allow explicit numeric Limit_dBA override from CSV if supplied
+      let zoneCode = zoneObj.code;
+      if (Number.isFinite(explicitLimit) && explicitLimit > 0) {
+        limitVal = explicitLimit;
+        standardLabel = frameworkKey && REGULATORY_STANDARDS[frameworkKey] ? fwObj.name : 'Site Limit';
+        if (fwKey !== 'CUSTOM') {
+          // Make it clear the limit no longer comes from the standard's table
+          zoneCode = `${zoneObj.code} (CSV limit override)`;
+          zoneLabel = `${zoneObj.label} (CSV Limit_dBA override)`;
+        }
+      }
+
+      return {
+        frameworkKey: fwKey,
+        standardName: standardLabel,
+        zoneId: zoneObj.id,
+        zoneCode,
+        zoneLabel,
+        period: normPeriod,
+        limit: limitVal
+      };
+    }
+
+    /**
+     * Core acoustic Ln percentile + regulatory compliance calculation engine
+     */
+    function calculateAcousticAndCompliance({
+      stationId,
+      laeq,
+      lamax,
+      lamin,
+      durationMin,
+      weighting,
+      frameworkKey,
+      zoneId,
+      period,
+      explicitLimit,
+      customDay,
+      customNight
+    }) {
+      const cleanStation = (stationId && String(stationId).trim()) ? String(stationId).trim() : 'STN-01';
+      const normWeighting = String(weighting || 'Slow').trim().toLowerCase().startsWith('f') ? 'Fast' : 'Slow';
+
+      if (!Number.isFinite(laeq) || !Number.isFinite(lamax) || !Number.isFinite(lamin)) {
+        return { valid: false, error: 'LAeq, LAmax, and LAmin must all be valid numeric values.' };
+      }
+      if (!Number.isFinite(durationMin) || durationMin <= 0) {
+        return { valid: false, error: 'Averaged duration T must be greater than 0 minutes.' };
+      }
+      if (lamin > lamax) {
+        return { valid: false, error: `LAmin (${lamin.toFixed(1)}) cannot exceed LAmax (${lamax.toFixed(1)}).` };
+      }
+      if (laeq < lamin || laeq > lamax) {
+        return {
+          valid: false,
+          error: `LAeq (${laeq.toFixed(1)} dBA) must lie within [LAmin ${lamin.toFixed(1)}, LAmax ${lamax.toFixed(1)}].`
+        };
+      }
+
+      const dt = normWeighting === 'Fast' ? 0.125 : 1.0;
+      const N = Math.max(2, Math.round((60.0 * durationMin) / dt));
+      const d2 = computeTippettD2(N);
+      const range = lamax - lamin;
+      const sigma = range > 0 ? range / d2 : 0.0;
+
+      // Gaussian percentile estimation using specified acoustic constants
+      let la50 = laeq - 0.115 * sigma * sigma;
+      let la05 = la50 + 1.6449 * sigma;
+      let la10 = la50 + 1.2816 * sigma;
+      let la90 = la50 - 1.2816 * sigma;
+      let la95 = la50 - 1.6449 * sigma;
+
+      // Strict clamping to [LAmin, LAmax] physical bounds + monotonic ordering
+      let clamped = false;
+      const clampBound = (val) => {
+        if (val < lamin) {
+          clamped = true;
+          return lamin;
+        }
+        if (val > lamax) {
+          clamped = true;
+          return lamax;
+        }
+        return val;
+      };
+
+      la95 = clampBound(la95);
+      la90 = Math.max(la95, clampBound(la90));
+      la50 = Math.max(la90, clampBound(la50));
+      la10 = Math.max(la50, clampBound(la10));
+      la05 = Math.max(la10, clampBound(la05));
+
+      // Skewness diagnostics
+      const skewRatio = range > 0 ? (laeq - lamin) / range : 0.5;
+      let skewLevel = 'balanced'; // 'balanced' | 'moderate' | 'high'
+      let skewBadgeLabel = 'Balanced / Near-Gaussian';
+      let skewWarning = '';
+
+      if (range === 0) {
+        skewBadgeLabel = 'Steady Level (R = 0)';
+      } else if (skewRatio > 0.65) {
+        skewLevel = 'high';
+        skewBadgeLabel = 'High Positive Skew (S > 0.65)';
+        skewWarning = `Impulsive peaks detected: Skew Ratio S = ${skewRatio.toFixed(2)} (> 0.65). Brief high-energy spikes reduce Gaussian percentile accuracy.`;
+      } else if (skewRatio < 0.35) {
+        skewLevel = 'moderate';
+        skewBadgeLabel = 'Low-Skew Profile (S < 0.35)';
+        skewWarning = `Skew Ratio S = ${skewRatio.toFixed(2)} (< 0.35) indicates energy concentrated near LAmin; Gaussian assumption is approximate.`;
+      } else if (skewRatio > 0.58) {
+        skewLevel = 'moderate';
+        skewBadgeLabel = 'Moderate Positive Skew';
+        skewWarning = `Moderate skewness (S = ${skewRatio.toFixed(2)}): intermittent peaks slightly elevate LAeq above the midpoint.`;
+      }
+
+      if (clamped) {
+        skewWarning = (skewWarning ? skewWarning + ' ' : '') + 'Extreme tail percentile(s) clamped to [LAmin, LAmax] bounds.';
+      }
+
+      // Regulatory Limit & Compliance Evaluation
+      const reg = resolveRegulatoryRule({
+        frameworkKey,
+        zoneId,
+        period,
+        explicitLimit,
+        customDay,
+        customNight
+      });
+
+      const delta = laeq - reg.limit;
+      const isExceedance = laeq > reg.limit;
+      const isApproaching = !isExceedance && (reg.limit - laeq) <= 2.0;
+
+      const signedDeltaStr = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB(A)`;
+      let complianceStatus = isExceedance ? 'EXCEEDANCE' : 'COMPLIANT';
+      let complianceSummary = isExceedance
+        ? `+${delta.toFixed(1)} dB(A) above limit`
+        : `${delta.toFixed(1)} dB(A) margin${isApproaching ? ' (Approaching Limit)' : ''}`;
+
+      return {
+        valid: true,
+        stationId: cleanStation,
+        laeq,
+        lamax,
+        lamin,
+        durationMin,
+        weighting: normWeighting,
+        dt,
+        N,
+        d2,
+        range,
+        sigma,
+        la05,
+        la10,
+        la50,
+        la90,
+        la95,
+        skewRatio,
+        clamped,
+        skewLevel,
+        skewBadgeLabel,
+        skewWarning,
+        frameworkKey: reg.frameworkKey,
+        standardName: reg.standardName,
+        zoneId: reg.zoneId,
+        zoneCode: reg.zoneCode,
+        zoneLabel: reg.zoneLabel,
+        period: reg.period,
+        limit: reg.limit,
+        delta,
+        signedDeltaStr,
+        isExceedance,
+        isApproaching,
+        complianceStatus,
+        complianceSummary
+      };
+    }
+
+    // =========================================================================
+    // 3. UI CONTROLS & SINGLE-STATION INTERACTIONS
+    // =========================================================================
+
+    function populateZoneDropdown(selectElementId, frameworkKey, preferredZoneId = null) {
+      const selectEl = document.getElementById(selectElementId);
+      const fw = REGULATORY_STANDARDS[frameworkKey] || REGULATORY_STANDARDS.NESREA;
+      selectEl.innerHTML = fw.zones.map((z) => `
+        <option value="${z.id}">${escapeHtml(z.label)} [Day: ${z.day} / Night: ${z.night} dB(A)]</option>
+      `).join('');
+
+      if (preferredZoneId && fw.zones.some((z) => z.id === preferredZoneId)) {
+        selectEl.value = preferredZoneId;
+      }
+    }
+
+    function toggleCustomLimitFields(show) {
+      const envDiv = document.getElementById('envZoneContainer');
+      const customDiv = document.getElementById('customLimitContainer');
+      if (show) {
+        envDiv.classList.add('hidden');
+        customDiv.classList.remove('hidden');
+      } else {
+        envDiv.classList.remove('hidden');
+        customDiv.classList.add('hidden');
+      }
+    }
+
+    function onFrameworkChange() {
+      const fwKey = document.getElementById('regFrameworkSelect').value;
+      populateZoneDropdown('regZoneSelect', fwKey);
+      toggleCustomLimitFields(fwKey === 'CUSTOM');
+      handleSingleCalculate();
+    }
+
+    function setDurationPreset(minutes) {
+      document.getElementById('durationInput').value = minutes;
+      updatePresetHighlight(minutes);
+      handleSingleCalculate();
+    }
+
+    function updatePresetHighlight(activeMinutes) {
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        const val = parseFloat(btn.getAttribute('data-preset'));
+        if (val === activeMinutes) {
+          btn.className = 'preset-btn min-h-[40px] rounded-xl border border-teal-600 bg-teal-50 text-teal-800 text-xs font-bold transition';
+        } else {
+          btn.className = 'preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition';
+        }
+      });
+    }
+
+    function applyWeightingButtonVisuals(weighting) {
+      const slowBtn = document.getElementById('weightSlowBtn');
+      const fastBtn = document.getElementById('weightFastBtn');
+      if (weighting === 'Slow') {
+        slowBtn.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-teal-800 shadow-sm border border-slate-200';
+        fastBtn.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+      } else {
+        fastBtn.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-teal-800 shadow-sm border border-slate-200';
+        slowBtn.className = 'min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+      }
+    }
+
+    function setWeighting(weighting) {
+      appState.weighting = weighting;
+      applyWeightingButtonVisuals(weighting);
+      handleSingleCalculate();
+    }
+
+    function applyPeriodButtonVisuals(period) {
+      const dayBtn = document.getElementById('periodDayBtn');
+      const nightBtn = document.getElementById('periodNightBtn');
+      if (period === 'Day') {
+        dayBtn.className = 'min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-xs flex items-center justify-center gap-1.5';
+        nightBtn.className = 'min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      } else {
+        nightBtn.className = 'min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-xs flex items-center justify-center gap-1.5';
+        dayBtn.className = 'min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function setTimePeriod(period) {
+      appState.period = period;
+      applyPeriodButtonVisuals(period);
+      handleSingleCalculate();
+    }
+
+    function handleSingleCalculate(notify = false) {
+      const stationId = document.getElementById('stationIdInput').value;
+      const latitude = normalizeCoordinateInput(document.getElementById('latInput').value, -90, 90);
+      const longitude = normalizeCoordinateInput(document.getElementById('lonInput').value, -180, 180);
+      const laeq = parseFloat(document.getElementById('laeqInput').value);
+      const lamax = parseFloat(document.getElementById('lamaxInput').value);
+      const lamin = parseFloat(document.getElementById('laminInput').value);
+      const durationMin = parseFloat(document.getElementById('durationInput').value);
+      const frameworkKey = document.getElementById('regFrameworkSelect').value;
+      const zoneId = document.getElementById('regZoneSelect').value;
+      const customDay = document.getElementById('customDayLimitInput').value;
+      const customNight = document.getElementById('customNightLimitInput').value;
+
+      updatePresetHighlight(durationMin);
+
+      // Always update active limit pill in input panel
+      const activeReg = resolveRegulatoryRule({
+        frameworkKey,
+        zoneId,
+        period: appState.period,
+        customDay,
+        customNight
+      });
+      document.getElementById('activeLimitPill').textContent = `Limit: ${activeReg.limit.toFixed(1)} dB(A)`;
+
+      // Persist settings automatically
+      persistSettingsToStorage();
+
+      const secHint = document.getElementById('durationSecondsHint');
+      if (Number.isFinite(durationMin) && durationMin > 0) {
+        secHint.textContent = `= ${Math.round(durationMin * 60)} s`;
+      } else {
+        secHint.textContent = 'Invalid duration';
+      }
+
+      const res = calculateAcousticAndCompliance({
+        stationId,
+        laeq,
+        lamax,
+        lamin,
+        durationMin,
+        weighting: appState.weighting,
+        frameworkKey,
+        zoneId,
+        period: appState.period,
+        customDay,
+        customNight
+      });
+
+      const errorBox = document.getElementById('singleErrorBox');
+      const resultsBox = document.getElementById('singleResultsContainer');
+      const skewBadge = document.getElementById('skewStatusBadge');
+
+      if (!res.valid) {
+        appState.lastSingleResult = null;
+        errorBox.classList.remove('hidden');
+        resultsBox.classList.add('hidden');
+        document.getElementById('singleErrorText').textContent = res.error;
+        return;
+      }
+
+      appState.lastSingleResult = {
+        ...res,
+        latitude,
+        longitude,
+        gpsAccuracyM: appState.singleGpsAccuracy !== null ? appState.singleGpsAccuracy : ''
+      };
+      errorBox.classList.add('hidden');
+      resultsBox.classList.remove('hidden');
+
+      // Update header & compliance banner
+      const gpsSubtitleBit = (latitude && longitude) ? ` • GPS ${latitude}, ${longitude}` : '';
+      document.getElementById('resultSubtitle').textContent =
+        `Station ${res.stationId}${gpsSubtitleBit} • ${res.durationMin} min ${res.weighting} weighting (N = ${res.N.toLocaleString()})`;
+
+      const compBanner = document.getElementById('complianceBanner');
+      const compFlag = document.getElementById('complianceFlagBadge');
+      const compMargin = document.getElementById('complianceMarginBadge');
+      const compContext = document.getElementById('complianceContextText');
+
+      document.getElementById('bannerLeqVal').textContent = res.laeq.toFixed(1);
+      document.getElementById('bannerLimitVal').textContent = res.limit.toFixed(1);
+      compContext.textContent = `${res.standardName} — ${res.zoneLabel} (${res.period}time Limit: ${res.limit.toFixed(1)} dB(A))`;
+
+      if (res.isExceedance) {
+        compBanner.className = 'rounded-2xl border-2 border-rose-500 bg-rose-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors';
+        compFlag.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-rose-600 text-white shadow-xs';
+        compFlag.textContent = 'EXCEEDANCE';
+        compMargin.className = 'font-mono text-xs sm:text-sm font-bold text-rose-900 bg-white px-2.5 py-0.5 rounded-md border border-rose-300';
+        compMargin.textContent = `+${res.delta.toFixed(1)} dB(A) above limit`;
+        compContext.className = 'text-xs sm:text-sm font-semibold text-rose-950 pt-0.5';
+      } else if (res.isApproaching) {
+        compBanner.className = 'rounded-2xl border-2 border-amber-500 bg-amber-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors';
+        compFlag.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white shadow-xs';
+        compFlag.textContent = 'COMPLIANT';
+        compMargin.className = 'font-mono text-xs sm:text-sm font-bold text-amber-900 bg-white px-2.5 py-0.5 rounded-md border border-amber-300';
+        compMargin.textContent = `${res.delta.toFixed(1)} dB(A) margin • Approaching Limit`;
+        compContext.className = 'text-xs sm:text-sm font-semibold text-amber-950 pt-0.5';
+      } else {
+        compBanner.className = 'rounded-2xl border-2 border-emerald-500 bg-emerald-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors';
+        compFlag.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white shadow-xs';
+        compFlag.textContent = 'COMPLIANT';
+        compMargin.className = 'font-mono text-xs sm:text-sm font-bold text-emerald-900 bg-white/90 px-2.5 py-0.5 rounded-md border border-emerald-200';
+        compMargin.textContent = `${res.delta.toFixed(1)} dB(A) margin`;
+        compContext.className = 'text-xs sm:text-sm font-semibold text-emerald-950 pt-0.5';
+      }
+
+      // Update percentile & statistical cards
+      document.getElementById('resLA90').textContent = res.la90.toFixed(1);
+      document.getElementById('resLA10').textContent = res.la10.toFixed(1);
+      document.getElementById('resLA50').textContent = res.la50.toFixed(1);
+      document.getElementById('resLA05').textContent = res.la05.toFixed(1);
+      document.getElementById('resLA95').textContent = res.la95.toFixed(1);
+      document.getElementById('resRange').textContent = `${res.range.toFixed(1)} dB`;
+      document.getElementById('resSigma').textContent = `${res.sigma.toFixed(2)} dB`;
+      document.getElementById('resD2').textContent = res.d2.toFixed(2);
+      document.getElementById('resN').textContent = res.N.toLocaleString();
+
+      // Update skew badge & diagnostic note
+      const guidanceBanner = document.getElementById('guidanceBanner');
+      const guidanceText = document.getElementById('guidanceText');
+
+      if (res.skewLevel === 'high') {
+        skewBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200';
+        skewBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>${res.skewBadgeLabel}`;
+        guidanceBanner.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 leading-relaxed';
+      } else if (res.skewLevel === 'moderate' || res.clamped) {
+        skewBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200';
+        skewBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span>${res.skewBadgeLabel}`;
+        guidanceBanner.className = 'rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-xs text-amber-950 leading-relaxed';
+      } else {
+        skewBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        skewBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${res.skewBadgeLabel}`;
+        guidanceBanner.className = 'rounded-xl bg-teal-50/80 border border-teal-200 p-3.5 text-xs text-teal-950 leading-relaxed';
+      }
+
+      guidanceText.textContent = (res.skewWarning ? res.skewWarning + ' ' : '') +
+        'Estimated Ln values are Tippett Gaussian screening approximations and do not replace directly logged SLM percentiles in formal compliance submissions.';
+
+      // Update visual acoustic distribution bar + Regulatory Limit marker
+      document.getElementById('skewRatioLabel').textContent = `Skew S = ${res.skewRatio.toFixed(2)}`;
+      document.getElementById('limitBarNote').textContent = `Limit: ${res.limit.toFixed(1)} dB(A)`;
+      document.getElementById('barLminVal').textContent = res.lamin.toFixed(1);
+      document.getElementById('barLmaxVal').textContent = res.lamax.toFixed(1);
+
+      const pctPos = (val) => {
+        if (res.range <= 0) return 50;
+        const raw = ((val - res.lamin) / res.range) * 100;
+        return Math.min(97, Math.max(3, raw));
+      };
+
+      const p90 = pctPos(res.la90);
+      const p50 = pctPos(res.la50);
+      const peq = pctPos(res.laeq);
+      const p10 = pctPos(res.la10);
+
+      document.getElementById('markerLA90').style.left = `${p90}%`;
+      document.getElementById('markerLA50').style.left = `${p50}%`;
+      document.getElementById('markerLAeq').style.left = `${peq}%`;
+      document.getElementById('markerLA10').style.left = `${p10}%`;
+
+      const band = document.getElementById('interdecileBand');
+      band.style.left = `${p90}%`;
+      band.style.width = `${Math.max(0, p10 - p90)}%`;
+
+      // Regulatory Limit marker clamped gracefully inside bar track with directional arrow if off-scale
+      let limitPct = res.range > 0 ? ((res.limit - res.lamin) / res.range) * 100 : (res.limit >= res.laeq ? 96 : 4);
+      let limitTag = `LIMIT ${res.limit.toFixed(1)}`;
+      if (limitPct < 3) {
+        limitPct = 3;
+        limitTag = `◀ LIMIT ${res.limit.toFixed(1)}`;
+      } else if (limitPct > 97) {
+        limitPct = 97;
+        limitTag = `LIMIT ${res.limit.toFixed(1)} ▶`;
+      }
+
+      const limitMarker = document.getElementById('markerLimit');
+      limitMarker.style.left = `${limitPct}%`;
+      document.getElementById('markerLimitLabel').textContent = limitTag;
+
+      if (notify) {
+        showToast(`${res.stationId}: ${res.complianceStatus} (${res.signedDeltaStr}) | LA90 ${res.la90.toFixed(1)}, LA10 ${res.la10.toFixed(1)} dB(A)`, res.isExceedance ? 'warning' : 'info');
+      }
+    }
+
+    function resetSingleForm() {
+      document.getElementById('stationIdInput').value = 'STN-01';
+      document.getElementById('laeqInput').value = '42.6';
+      document.getElementById('lamaxInput').value = '47.8';
+      document.getElementById('laminInput').value = '38.4';
+      document.getElementById('durationInput').value = '5';
+      document.getElementById('regFrameworkSelect').value = 'NESREA';
+      populateZoneDropdown('regZoneSelect', 'NESREA', 'NESREA_B');
+      toggleCustomLimitFields(false);
+      appState.period = 'Day';
+      applyPeriodButtonVisuals('Day');
+      setWeighting('Slow');
+      showToast('Reset single-station inputs to default 5-min Slow Residential reference.');
+    }
+
+    function copySingleResults() {
+      const r = appState.lastSingleResult;
+      if (!r) {
+        showToast('Enter valid readings before copying summary.', 'error');
+        return;
+      }
+
+      const gpsLine = (r.latitude && r.longitude)
+        ? `Coordinates: Lat ${r.latitude}, Lon ${r.longitude}${r.gpsAccuracyM !== '' ? ` (±${r.gpsAccuracyM} m)` : ''}`
+        : null;
+
+      const summary = [
+        `Station: ${r.stationId} | ${r.standardName} — ${r.zoneCode} (${r.period}time)`,
+        ...(gpsLine ? [gpsLine] : []),
+        `Compliance: ${r.complianceStatus} | LAeq = ${r.laeq.toFixed(1)} dB(A) vs Limit = ${r.limit.toFixed(1)} dB(A) (Delta: ${r.signedDeltaStr})`,
+        `Measured Inputs: LAeq = ${r.laeq.toFixed(1)} dB(A), LAmax = ${r.lamax.toFixed(1)} dB(A), LAmin = ${r.lamin.toFixed(1)} dB(A) (${r.durationMin} min, ${r.weighting}, N=${r.N})`,
+        `Estimated Ln: LA90 = ${r.la90.toFixed(1)} dB(A) | LA50 = ${r.la50.toFixed(1)} dB(A) | LA10 = ${r.la10.toFixed(1)} dB(A) | LA05 = ${r.la05.toFixed(1)} dB(A) | LA95 = ${r.la95.toFixed(1)} dB(A)`,
+        `Diagnostics: Sigma = ${r.sigma.toFixed(2)} dB, d2(N) = ${r.d2.toFixed(2)}, ${r.skewBadgeLabel}`
+      ].join('\n');
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = summary;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${r.stationId} Ln & compliance summary.`);
+      } catch (err) {
+        showToast('Unable to access clipboard automatically.', 'error');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // =========================================================================
+    // 4. PERSISTENT FIELD SESSION LOG ACTIONS
+    // =========================================================================
+
+    function addToSessionLog() {
+      const r = appState.lastSingleResult;
+      if (!r) {
+        showToast('Resolve input errors before logging station.', 'error');
+        return;
+      }
+      appState.sessionLog.push({
+        ...r,
+        id: Date.now() + Math.random(),
+        loggedAt: new Date().toISOString()
+      });
+      persistSessionLogToStorage();
+      renderSessionLog();
+      showToast(`Saved ${r.stationId} (${r.complianceStatus}) to persistent Field Session Log.`, r.isExceedance ? 'warning' : 'info');
+
+      if (document.getElementById('autoRefreshGpsCheckbox').checked) {
+        fetchDeviceGps('single', true);
+      }
+    }
+
+    function removeSessionLogRow(id) {
+      appState.sessionLog = appState.sessionLog.filter((item) => item.id !== id);
+      persistSessionLogToStorage();
+      renderSessionLog();
+      showToast('Removed record from Field Session Log.');
+    }
+
+    function promptClearSessionLog() {
+      if (appState.sessionLog.length === 0) return;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      document.getElementById('confirmModalProceedBtn').onclick = () => {
+        appState.sessionLog = [];
+        persistSessionLogToStorage();
+        renderSessionLog();
+        closeConfirmModal();
+        showToast('Cleared all saved stations from local browser storage.');
+      };
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function renderSessionLog() {
+      const card = document.getElementById('sessionLogCard');
+      const countEl = document.getElementById('sessionLogCount');
+      const tbody = document.getElementById('sessionLogBody');
+
+      countEl.textContent = appState.sessionLog.length;
+      if (appState.sessionLog.length === 0) {
+        card.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      card.classList.remove('hidden');
+      tbody.innerHTML = appState.sessionLog.map((r) => {
+        const flagBadge = r.isExceedance
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">EXCEEDANCE</span>'
+          : '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">COMPLIANT</span>';
+        const deltaColor = r.isExceedance ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+        const latCell = r.latitude ? escapeHtml(r.latitude) : '<span class="text-slate-400">—</span>';
+        const lonCell = r.longitude ? escapeHtml(r.longitude) : '<span class="text-slate-400">—</span>';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 font-sans font-bold text-slate-900 whitespace-nowrap">${escapeHtml(r.stationId)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${latCell}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${lonCell}</td>
+            <td class="px-3 py-2.5 font-sans text-slate-700 whitespace-nowrap">${escapeHtml(r.standardName)} &bull; ${escapeHtml(r.zoneCode)}</td>
+            <td class="px-3 py-2.5 font-sans text-slate-700 whitespace-nowrap">${escapeHtml(r.period)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${Number(r.limit).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-slate-900">${Number(r.laeq).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right ${deltaColor}">${r.delta >= 0 ? '+' : ''}${Number(r.delta).toFixed(1)}</td>
+            <td class="px-3 py-2.5 font-sans whitespace-nowrap">${flagBadge}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-sky-800">${Number(r.la90).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-amber-800">${Number(r.la10).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-teal-800">${Number(r.la50).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${Number(r.lamax).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${Number(r.lamin).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600">${r.durationMin}m</td>
+            <td class="px-3 py-2.5 font-sans text-slate-600">${escapeHtml(r.weighting)}</td>
+            <td class="px-3 py-2.5 text-center">
+              <button type="button" onclick="removeSessionLogRow(${r.id})" aria-label="Delete row" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-sans text-sm font-bold">
+                &times;
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportSessionLogCsv() {
+      if (appState.sessionLog.length === 0) return;
+      const csvContent = buildCsvFromResults(appState.sessionLog);
+      triggerCsvDownload(csvContent, `acoustic_ln_compliance_session_${formatDateStamp()}.csv`);
+      showToast('Exported Field Session Log CSV.');
+    }
+
+    // =========================================================================
+    // 5. MODE 2: BATCH CSV PARSER, KEYWORD ZONE MATCHER & EXPORTER
+    // =========================================================================
+
+    function onBatchFrameworkChange() {
+      const fwKey = document.getElementById('batchDefaultFramework').value;
+      populateZoneDropdown('batchDefaultZone', fwKey);
+      onBatchDefaultsChange();
+    }
+
+    function onBatchDefaultsChange() {
+      const fwKey = document.getElementById('batchDefaultFramework').value;
+      const zoneId = document.getElementById('batchDefaultZone').value;
+      const period = document.getElementById('batchDefaultPeriod').value;
+      const rule = resolveRegulatoryRule({ frameworkKey: fwKey, zoneId, period });
+      document.getElementById('batchDefaultLimitBadge').textContent = `Fallback Limit: ${rule.limit.toFixed(1)} dB(A)`;
+      persistSettingsToStorage();
+      if (appState.lastRawCsvText) {
+        parseAndComputeBatchCsv(appState.lastRawCsvText, appState.batchSourceName || 'Uploaded CSV');
+      }
+    }
+
+    function setupDragAndDrop() {
+      const dropZone = document.getElementById('dropZone');
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('border-teal-600', 'bg-teal-50/60');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('border-teal-600', 'bg-teal-50/60');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+          readCsvFile(files[0]);
+        }
+      });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (file) readCsvFile(file);
+    }
+
+    function readCsvFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        document.getElementById('uploadedFileName').textContent = `Loaded file: ${file.name}`;
+        appState.batchSourceName = file.name.replace(/\.csv$/i, '');
+        appState.lastRawCsvText = text;
+        parseAndComputeBatchCsv(text, file.name);
+      };
+      reader.onerror = () => showToast('Unable to read the selected CSV file.', 'error');
+      reader.readAsText(file);
+    }
+
+    function togglePasteCsvBox() {
+      const box = document.getElementById('pasteCsvContainer');
+      const chev = document.getElementById('pasteChevron');
+      box.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    }
+
+    function loadSampleIntoPasteBox() {
+      document.getElementById('pasteCsvTextarea').value = getSampleCsvString();
+      showToast('Loaded multi-environment sample CSV into paste box.');
+    }
+
+    function processPastedCsv() {
+      const text = document.getElementById('pasteCsvTextarea').value.trim();
+      if (!text) {
+        showToast('Please paste CSV rows first.', 'error');
+        return;
+      }
+      appState.batchSourceName = 'pasted_stations';
+      appState.lastRawCsvText = text;
+      parseAndComputeBatchCsv(text, 'Pasted CSV Data');
+    }
+
+    function splitCsvLine(line) {
+      const cells = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          cells.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cells.push(current.trim());
+      return cells;
+    }
+
+    function normalizeKey(raw) {
+      return String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    /**
+     * Flexible matcher for CSV Framework and Environment/Zone strings
+     */
+    function matchFrameworkAndZoneFromCsv(rawFramework, rawEnv, fallbackFramework, fallbackZoneId) {
+      let fwKey = fallbackFramework;
+      if (rawFramework) {
+        const nf = normalizeKey(rawFramework);
+        if (nf.includes('nesrea')) fwKey = 'NESREA';
+        else if (nf.includes('fmenv') || nf.includes('egaspin') || nf.includes('dpr')) fwKey = 'FMENV';
+        else if (nf.includes('who')) fwKey = 'WHO';
+        else if (nf.includes('custom')) fwKey = 'CUSTOM';
+      }
+
+      if (!rawEnv || !rawEnv.trim()) {
+        return {
+          frameworkKey: fwKey,
+          zoneId: fwKey === fallbackFramework ? fallbackZoneId : REGULATORY_STANDARDS[fwKey].zones[0].id
+        };
+      }
+
+      const ne = normalizeKey(rawEnv);
+      const fwZones = REGULATORY_STANDARDS[fwKey].zones;
+
+      // Exact zone ID or code match first
+      for (const z of fwZones) {
+        if (ne === normalizeKey(z.id) || ne === normalizeKey(z.code) || ne.includes(normalizeKey(z.code))) {
+          return { frameworkKey: fwKey, zoneId: z.id };
+        }
+      }
+
+      // Keyword match within chosen standard
+      for (const z of fwZones) {
+        if (z.keywords.some((kw) => ne.includes(kw))) {
+          return { frameworkKey: fwKey, zoneId: z.id };
+        }
+      }
+
+      return {
+        frameworkKey: fwKey,
+        zoneId: fwKey === fallbackFramework ? fallbackZoneId : fwZones[0].id,
+        // FMEnv/EGASPIN only defines a worker 8-hr exposure limit: never silently apply it to
+        // a location that does not look like a workplace (e.g. a community boundary).
+        nonOccupationalFmenv: fwKey === 'FMENV'
+      };
+    }
+
+    function parseAndComputeBatchCsv(csvText, sourceLabel) {
+      const lines = csvText
+        .replace(/^\uFEFF/, '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      if (lines.length < 2) {
+        showToast('CSV must contain a header row and at least one station row.', 'error');
+        return;
+      }
+
+      const rawHeaders = splitCsvLine(lines[0]);
+      const normHeaders = rawHeaders.map(normalizeKey);
+      const findCol = (aliases) => normHeaders.findIndex((h) => aliases.includes(h));
+
+      const idxStation = findCol(['stationid', 'station', 'name', 'locationname', 'id', 'site', 'point']);
+      // Northing/Easting (projected metres, e.g. UTM) are NOT decimal degrees: they are
+      // kept as passthrough columns rather than being mapped to Latitude/Longitude.
+      const idxLat = findCol(['lat', 'latitude', 'y']);
+      const idxLon = findCol(['lon', 'long', 'lng', 'longitude', 'x']);
+      const idxLaeq = findCol(['laeq', 'leq', 'laeqdba', 'leqdba']);
+      const idxLamax = findCol(['lamax', 'lmax', 'lamaxdba', 'lmaxdba']);
+      const idxLamin = findCol(['lamin', 'lmin', 'lamindba', 'lmindba']);
+      const idxDuration = findCol(['durationmin', 'duration', 'periodmin', 'minutes', 'dur', 't']);
+      const idxWeighting = findCol(['weighting', 'timeweighting', 'response', 'wt']);
+      const idxFramework = findCol(['framework', 'standard', 'guideline', 'regulation', 'standardname']);
+      const idxEnv = findCol(['environment', 'zone', 'location', 'landuse', 'environmentzone', 'receptor']);
+      const idxPeriod = findCol(['period', 'timeperiod', 'daynight', 'shift']);
+      const idxLimit = findCol(['limitdba', 'limit', 'threshold', 'standardlimit', 'regulatorylimit']);
+
+      if (idxLaeq === -1 || idxLamax === -1 || idxLamin === -1) {
+        showToast('CSV must include columns for LAeq, LAmax, and LAmin.', 'error');
+        return;
+      }
+
+      const fallbackFw = document.getElementById('batchDefaultFramework').value;
+      const fallbackZone = document.getElementById('batchDefaultZone').value;
+      const fallbackPeriod = document.getElementById('batchDefaultPeriod').value;
+      const fallbackDur = parseFloat(document.getElementById('batchDefaultDuration').value) || 5;
+      const fallbackWt = document.getElementById('batchDefaultWeighting').value || 'Slow';
+      const fillBlankWithDeviceGps = document.getElementById('batchFillBlankGpsCheckbox').checked && appState.batchDeviceGps;
+
+      const reservedIndices = new Set(
+        [idxStation, idxLat, idxLon, idxLaeq, idxLamax, idxLamin, idxDuration, idxWeighting, idxFramework, idxEnv, idxPeriod, idxLimit]
+          .filter((i) => i !== -1)
+      );
+      const extraHeaders = rawHeaders.filter((_, idx) => !reservedIndices.has(idx));
+
+      const results = [];
+      let compliantCount = 0;
+      let exceedanceCount = 0;
+      let invalidCount = 0;
+      let sumLaeq = 0;
+      let validCount = 0;
+
+      for (let r = 1; r < lines.length; r++) {
+        const cols = splitCsvLine(lines[r]);
+        const stationVal = idxStation !== -1 && cols[idxStation] ? cols[idxStation] : `STN-${String(r).padStart(2, '0')}`;
+
+        const rawLat = idxLat !== -1 && cols[idxLat] !== undefined ? String(cols[idxLat]).trim() : '';
+        const rawLon = idxLon !== -1 && cols[idxLon] !== undefined ? String(cols[idxLon]).trim() : '';
+        let latVal = normalizeCoordinateInput(rawLat, -90, 90);
+        let lonVal = normalizeCoordinateInput(rawLon, -180, 180);
+        let gpsAccVal = '';
+        // Only back-fill rows whose coordinate cells are genuinely empty (never overwrite supplied values)
+        if (!rawLat && !rawLon && fillBlankWithDeviceGps) {
+          latVal = appState.batchDeviceGps.lat;
+          lonVal = appState.batchDeviceGps.lon;
+          gpsAccVal = appState.batchDeviceGps.accuracy !== null ? appState.batchDeviceGps.accuracy : '';
+        }
+
+        const laeqVal = parseFloat(cols[idxLaeq]);
+        const lamaxVal = parseFloat(cols[idxLamax]);
+        const laminVal = parseFloat(cols[idxLamin]);
+
+        let durVal = fallbackDur;
+        if (idxDuration !== -1 && cols[idxDuration] !== undefined && cols[idxDuration] !== '') {
+          const parsedDur = parseFloat(cols[idxDuration]);
+          if (Number.isFinite(parsedDur)) durVal = parsedDur;
+        }
+
+        let wtVal = fallbackWt;
+        if (idxWeighting !== -1 && cols[idxWeighting] && cols[idxWeighting].trim() !== '') {
+          wtVal = cols[idxWeighting].trim();
+        }
+
+        const rawFw = idxFramework !== -1 ? cols[idxFramework] : '';
+        const rawEnv = idxEnv !== -1 ? cols[idxEnv] : '';
+        const matchedReg = matchFrameworkAndZoneFromCsv(rawFw, rawEnv, fallbackFw, fallbackZone);
+
+        const periodVal = (idxPeriod !== -1 && cols[idxPeriod] && cols[idxPeriod].trim() !== '')
+          ? cols[idxPeriod].trim()
+          : fallbackPeriod;
+
+        const explicitLimitVal = (idxLimit !== -1 && cols[idxLimit] !== undefined && cols[idxLimit] !== '')
+          ? parseFloat(cols[idxLimit])
+          : NaN;
+
+        const extraMeta = {};
+        rawHeaders.forEach((h, idx) => {
+          if (!reservedIndices.has(idx)) {
+            extraMeta[h] = cols[idx] !== undefined ? cols[idx] : '';
+          }
+        });
+
+        const calc = (matchedReg.nonOccupationalFmenv && !(Number.isFinite(explicitLimitVal) && explicitLimitVal > 0))
+          ? {
+              valid: false,
+              stationId: stationVal,
+              error: `FMEnv / EGASPIN only sets an occupational 8-hr worker limit (90 dB(A)); "${rawEnv}" is not a work area. Use NESREA or WHO for community/boundary noise, or give an explicit Limit_dBA.`
+            }
+          : calculateAcousticAndCompliance({
+          stationId: stationVal,
+          laeq: laeqVal,
+          lamax: lamaxVal,
+          lamin: laminVal,
+          durationMin: durVal,
+          weighting: wtVal,
+          frameworkKey: matchedReg.frameworkKey,
+          zoneId: matchedReg.zoneId,
+          period: periodVal,
+          explicitLimit: explicitLimitVal
+        });
+
+        calc.rowNumber = r;
+        calc.latitude = latVal;
+        calc.longitude = lonVal;
+        calc.gpsAccuracyM = gpsAccVal;
+        calc.extraHeaders = extraHeaders;
+        calc.extraMeta = extraMeta;
+        results.push(calc);
+
+        if (!calc.valid) {
+          invalidCount++;
+        } else {
+          validCount++;
+          sumLaeq += calc.laeq;
+          if (calc.isExceedance) exceedanceCount++;
+          else compliantCount++;
+        }
+      }
+
+      appState.batchRecords = results;
+      appState.batchFilter = 'all';
+
+      // Update Batch KPI Summary Cards
+      document.getElementById('batchResultsCard').classList.remove('hidden');
+      document.getElementById('batchSourceLabel').textContent = `Source: ${sourceLabel} (${results.length} total rows)`;
+      document.getElementById('kpiTotalRows').textContent = results.length;
+      document.getElementById('kpiCompliantRows').textContent = compliantCount;
+      document.getElementById('kpiExceedanceRows').textContent = exceedanceCount;
+      document.getElementById('kpiMeanLaeq').textContent = validCount > 0 ? `${(sumLaeq / validCount).toFixed(1)} dB` : '--';
+
+      document.getElementById('filterAllCount').textContent = results.length;
+      document.getElementById('filterExceedCount').textContent = exceedanceCount;
+      document.getElementById('filterCompliantCount').textContent = compliantCount;
+
+      const invalidHint = document.getElementById('batchInvalidHint');
+      if (invalidCount > 0) {
+        invalidHint.classList.remove('hidden');
+        invalidHint.textContent = `${invalidCount} invalid row${invalidCount === 1 ? '' : 's'} flagged in table`;
+      } else {
+        invalidHint.classList.add('hidden');
+      }
+
+      setBatchFilter('all');
+      showToast(`Processed ${results.length} rows: ${compliantCount} Compliant, ${exceedanceCount} Exceedance${exceedanceCount === 1 ? '' : 's'}.`, exceedanceCount > 0 ? 'warning' : 'info');
+    }
+
+    function setBatchFilter(filterMode) {
+      appState.batchFilter = filterMode;
+
+      const btnAll = document.getElementById('filterAllBtn');
+      const btnExc = document.getElementById('filterExceedBtn');
+      const btnCom = document.getElementById('filterCompliantBtn');
+
+      btnAll.className = filterMode === 'all'
+        ? 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition'
+        : 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/60 transition';
+      btnExc.className = filterMode === 'exceedance'
+        ? 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition'
+        : 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold text-rose-800 hover:bg-rose-50 transition';
+      btnCom.className = filterMode === 'compliant'
+        ? 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition'
+        : 'min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition';
+
+      renderBatchTable();
+    }
+
+    function renderBatchTable() {
+      const tbody = document.getElementById('batchResultsBody');
+      const filtered = appState.batchRecords.filter((item) => {
+        if (appState.batchFilter === 'exceedance') return item.valid && item.isExceedance;
+        if (appState.batchFilter === 'compliant') return item.valid && !item.isExceedance;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="17" class="px-4 py-6 text-center font-sans text-xs sm:text-sm text-slate-500">
+              No station records match the selected filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => {
+        const latCell = item.latitude ? escapeHtml(item.latitude) : '<span class="text-slate-400">—</span>';
+        const lonCell = item.longitude ? escapeHtml(item.longitude) : '<span class="text-slate-400">—</span>';
+
+        if (!item.valid) {
+          return `
+            <tr class="bg-rose-50/70">
+              <td class="px-3 py-2.5 font-sans font-bold text-rose-900 whitespace-nowrap">${escapeHtml(item.stationId || `Row ${item.rowNumber}`)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${latCell}</td>
+              <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${lonCell}</td>
+              <td colspan="13" class="px-3 py-2.5 font-sans text-xs text-rose-800">${escapeHtml(item.error)}</td>
+              <td class="px-3 py-2.5 font-sans whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Invalid Row</span>
+              </td>
+            </tr>
+          `;
+        }
+
+        const flagHtml = item.isExceedance
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">EXCEEDANCE</span>'
+          : '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">COMPLIANT</span>';
+        const deltaColor = item.isExceedance ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+        const skewBadgeClass = item.skewLevel === 'high'
+          ? 'bg-rose-100 text-rose-800'
+          : (item.skewLevel === 'moderate' || item.clamped)
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-slate-100 text-slate-700';
+
+        return `
+          <tr class="${item.isExceedance ? 'bg-rose-50/30 hover:bg-rose-50/60' : 'hover:bg-slate-50'}">
+            <td class="px-3 py-2.5 font-sans font-bold text-slate-900 whitespace-nowrap">${escapeHtml(item.stationId)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${latCell}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${lonCell}</td>
+            <td class="px-3 py-2.5 font-sans text-slate-700 whitespace-nowrap">${escapeHtml(item.standardName)} &bull; ${escapeHtml(item.zoneCode)}</td>
+            <td class="px-3 py-2.5 font-sans text-slate-700 whitespace-nowrap">${escapeHtml(item.period)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${item.limit.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-slate-900">${item.laeq.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right ${deltaColor}">${item.delta >= 0 ? '+' : ''}${item.delta.toFixed(1)}</td>
+            <td class="px-3 py-2.5 font-sans whitespace-nowrap">${flagHtml}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-sky-800 bg-sky-50/30">${item.la90.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-amber-800 bg-amber-50/30">${item.la10.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-teal-800 bg-teal-50/30">${item.la50.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${item.lamax.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-700">${item.lamin.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap">${item.durationMin}m / ${item.weighting}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600">${item.sigma.toFixed(2)}</td>
+            <td class="px-3 py-2.5 font-sans whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${skewBadgeClass}">${escapeHtml(item.skewBadgeLabel)}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function buildCsvFromResults(records) {
+      const extraHeaders = records[0]?.extraHeaders || [];
+      const headers = [
+        'Station_ID',
+        'Latitude',
+        'Longitude',
+        'GPS_Accuracy_m',
+        ...extraHeaders,
+        'Regulatory_Standard',
+        'Environment_Zone',
+        'Assessment_Period',
+        'Limit_dBA',
+        'LAeq_dBA',
+        'Delta_dBA',
+        'Compliance_Flag',
+        'LAmax_dBA',
+        'LAmin_dBA',
+        'Duration_min',
+        'Weighting',
+        'Sample_Count_N',
+        'd2_Factor',
+        'Sigma_dBA',
+        'LA05_dBA',
+        'LA10_dBA',
+        'LA50_dBA',
+        'LA90_dBA',
+        'LA95_dBA',
+        'Skew_Diagnostic',
+        'Timestamp'
+      ];
+
+      const escapeCsv = (val) => {
+        const str = val === null || val === undefined ? '' : String(val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const rows = records.map((r) => {
+        const metaCols = extraHeaders.map((h) => (r.extraMeta ? r.extraMeta[h] : ''));
+        if (!r.valid) {
+          return [
+            r.stationId || `Row_${r.rowNumber}`,
+            r.latitude || '',
+            r.longitude || '',
+            r.gpsAccuracyM !== undefined ? r.gpsAccuracyM : '',
+            ...metaCols,
+            '', '', '', '', '', '', `ERROR: ${r.error}`,
+            '', '', '', '', '', '', '', '', '', '', '', '', ''
+          ].map(escapeCsv).join(',');
+        }
+
+        return [
+          r.stationId,
+          r.latitude || '',
+          r.longitude || '',
+          r.gpsAccuracyM !== undefined ? r.gpsAccuracyM : '',
+          ...metaCols,
+          r.standardName,
+          r.zoneLabel,
+          r.period,
+          Number(r.limit).toFixed(1),
+          Number(r.laeq).toFixed(1),
+          `${r.delta >= 0 ? '+' : ''}${Number(r.delta).toFixed(1)}`,
+          r.complianceStatus,
+          Number(r.lamax).toFixed(1),
+          Number(r.lamin).toFixed(1),
+          r.durationMin,
+          r.weighting,
+          r.N,
+          Number(r.d2).toFixed(4),
+          Number(r.sigma).toFixed(3),
+          Number(r.la05).toFixed(1),
+          Number(r.la10).toFixed(1),
+          Number(r.la50).toFixed(1),
+          Number(r.la90).toFixed(1),
+          Number(r.la95).toFixed(1),
+          r.skewBadgeLabel,
+          r.loggedAt || new Date().toISOString()
+        ].map(escapeCsv).join(',');
+      });
+
+      return [headers.join(','), ...rows].join('\n');
+    }
+
+    function downloadBatchCsv() {
+      if (!appState.batchRecords || appState.batchRecords.length === 0) {
+        showToast('No batch records available to download.', 'error');
+        return;
+      }
+      const csvContent = buildCsvFromResults(appState.batchRecords);
+      const baseName = appState.batchSourceName || 'multi_station_compliance';
+      triggerCsvDownload(csvContent, `${baseName}_calculated_Ln_compliance_${formatDateStamp()}.csv`);
+      showToast('Downloaded calculated Ln & compliance CSV.');
+    }
+
+    function getSampleCsvString() {
+      return [
+        'Station,Latitude,Longitude,Framework,Environment,Period,LAeq,LAmax,LAmin,Duration_min,Weighting,Limit_dBA',
+        'STN-01,4.815600,7.049800,NESREA,Zone A: Hospital & School Gate,Day,44.2,49.8,39.5,5,Slow,',
+        'STN-02,4.821400,7.053200,NESREA,Zone B: Residential Estate,Day,48.6,54.2,43.1,5,Slow,',
+        'STN-03,,,NESREA,Zone B: Residential Estate,Night,43.8,49.5,38.9,10,Slow,',
+        'STN-04,4.830150,7.061900,NESREA,Zone E: Industrial Perimeter,Day,68.4,75.1,62.0,15,Fast,',
+        'STN-05,4.834900,7.068400,FMENV,Compressor House Work Area,Day,87.6,93.4,82.1,10,Fast,',
+        'STN-06,4.809200,7.041100,Custom,Compressor Skid Boundary,Day,64.0,72.5,57.8,15,Slow,65'
+      ].join('\n');
+    }
+
+    function downloadSampleTemplate() {
+      triggerCsvDownload(getSampleCsvString(), 'acoustic_ln_compliance_sample.csv');
+      showToast('Downloaded multi-environment sample CSV.');
+    }
+
+    // =========================================================================
+    // 6. SHARED UTILITIES & INITIALIZATION
+    // =========================================================================
+
+    function switchMode(mode) {
+      appState.activeMode = mode;
+      const singleSec = document.getElementById('singleModeSection');
+      const batchSec = document.getElementById('batchModeSection');
+      const tabSingle = document.getElementById('tabSingleBtn');
+      const tabBatch = document.getElementById('tabBatchBtn');
+
+      if (mode === 'single') {
+        singleSec.classList.remove('hidden');
+        batchSec.classList.add('hidden');
+        tabSingle.className = 'min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all bg-teal-700 text-white shadow-sm';
+        tabBatch.className = 'min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all text-slate-700 hover:bg-slate-100';
+      } else {
+        singleSec.classList.add('hidden');
+        batchSec.classList.remove('hidden');
+        tabBatch.className = 'min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all bg-teal-700 text-white shadow-sm';
+        tabSingle.className = 'min-h-[48px] px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all text-slate-700 hover:bg-slate-100';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMessage');
+
+      text.textContent = message;
+      icon.className = 'shrink-0 w-2.5 h-2.5 rounded-full ' + (
+        type === 'error' ? 'bg-rose-400' :
+        type === 'warning' ? 'bg-amber-400' : 'bg-teal-400'
+      );
+
+      banner.classList.remove('translate-y-24', 'opacity-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('translate-y-24', 'opacity-0');
+      }, 3400);
+    }
+
+    function triggerCsvDownload(csvText, filename) {
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function formatDateStamp() {
+      const d = new Date();
+      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function toggleMethodology() {
+      const panel = document.getElementById('methodologyPanel');
+      const chev = document.getElementById('methodologyChevron');
+      const btn = document.getElementById('methodologyToggleBtn');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+      btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      restoreFromStorage();
+      setupDragAndDrop();
+      renderSessionLog();
+      onBatchDefaultsChange();
+      handleSingleCalculate(false);
+    });
+  </script>
+</body>
+</html>
