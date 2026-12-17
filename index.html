@@ -338,13 +338,29 @@
             </div>
           </div>
 
+          <!-- Ln Estimation Method -->
+          <div>
+            <label for="estimationMethodSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              L<sub>n</sub> Estimation Method
+            </label>
+            <select
+              id="estimationMethodSelect"
+              onchange="setEstimationMethod(this.value)"
+              class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="FIELD" selected>Field-calibrated (typical 10-min survey readings)</option>
+              <option value="LMAX_RATIO">Lmax-ratio report convention (fixed fractions of LAmax)</option>
+              <option value="GAUSSIAN">Gaussian / Tippett d2(N) (theoretical)</option>
+            </select>
+          </div>
+
           <!-- Logged Duration + Presets -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label for="durationInput" class="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Averaged Duration (Minutes)
               </label>
-              <span class="text-xs text-slate-500 font-mono" id="durationSecondsHint">= 300 s</span>
+              <span class="text-xs text-slate-500 font-mono" id="durationSecondsHint">= 600 s</span>
             </div>
             <input
               id="durationInput"
@@ -352,7 +368,7 @@
               step="0.5"
               min="0.1"
               inputmode="decimal"
-              value="5"
+              value="10"
               oninput="handleSingleCalculate()"
               class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition"
             />
@@ -360,10 +376,10 @@
               <button type="button" onclick="setDurationPreset(3)" data-preset="3" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
                 3 min
               </button>
-              <button type="button" onclick="setDurationPreset(5)" data-preset="5" class="preset-btn min-h-[40px] rounded-xl border border-teal-600 bg-teal-50 text-teal-800 text-xs font-bold transition">
+              <button type="button" onclick="setDurationPreset(5)" data-preset="5" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
                 5 min
               </button>
-              <button type="button" onclick="setDurationPreset(10)" data-preset="10" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
+              <button type="button" onclick="setDurationPreset(10)" data-preset="10" class="preset-btn min-h-[40px] rounded-xl border border-teal-600 bg-teal-50 text-teal-800 text-xs font-bold transition">
                 10 min
               </button>
               <button type="button" onclick="setDurationPreset(15)" data-preset="15" class="preset-btn min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-slate-700 text-xs font-bold transition">
@@ -536,7 +552,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Compliance Verdict &amp; L<sub>n</sub> Percentiles</h2>
-              <p class="text-xs text-slate-500 mt-0.5" id="resultSubtitle">Station STN-01 &bull; 5 min Slow weighting (N = 300)</p>
+              <p class="text-xs text-slate-500 mt-0.5" id="resultSubtitle">Station STN-01 &bull; 10 min Slow weighting (N = 600)</p>
             </div>
             <span id="skewStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -862,7 +878,23 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <!-- Default Ln Estimation Method -->
+            <div>
+              <label for="batchDefaultMethod" class="block text-xs font-semibold text-slate-700 mb-1">
+                L<sub>n</sub> Method
+              </label>
+              <select
+                id="batchDefaultMethod"
+                onchange="onBatchDefaultsChange()"
+                class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="FIELD" selected>Field-calibrated</option>
+                <option value="LMAX_RATIO">Lmax-ratio convention</option>
+                <option value="GAUSSIAN">Gaussian / Tippett</option>
+              </select>
+            </div>
+
             <!-- Default Framework -->
             <div>
               <label for="batchDefaultFramework" class="block text-xs font-semibold text-slate-700 mb-1">
@@ -919,7 +951,7 @@
                   step="0.5"
                   min="0.1"
                   inputmode="decimal"
-                  value="5"
+                  value="10"
                   onchange="onBatchDefaultsChange()"
                   class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
@@ -1159,7 +1191,7 @@
       >
         <div class="flex items-center gap-2.5">
           <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-mono text-xs font-bold">f(x)</span>
-          <span class="text-sm sm:text-base font-bold text-slate-900">Methodology, Tippett d<sub>2</sub>(N) Formulation &amp; Regulatory Thresholds</span>
+          <span class="text-sm sm:text-base font-bold text-slate-900">Methodology, L<sub>n</sub> Estimation Models &amp; Regulatory Thresholds</span>
         </div>
         <svg id="methodologyChevron" class="w-5 h-5 text-slate-500 transform transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polyline points="6 9 12 15 18 9" />
@@ -1179,7 +1211,7 @@
           </div>
 
           <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-            <h3 class="font-bold text-slate-900">2. Gaussian Acoustic Exceedance &amp; Limit Evaluation</h3>
+            <h3 class="font-bold text-slate-900">2. Gaussian / Tippett Model &amp; Limit Evaluation</h3>
             <p>
               With <code class="font-mono bg-slate-100 px-1 rounded">&sigma; = (L<sub>Amax</sub> &minus; L<sub>Amin</sub>) / d<sub>2</sub>(N)</code> and median <code class="font-mono bg-slate-100 px-1 rounded">L<sub>A50</sub> = L<sub>Aeq</sub> &minus; 0.115&sigma;<sup>2</sup></code>:
             </p>
@@ -1191,8 +1223,40 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-teal-300 space-y-2">
+            <h3 class="font-bold text-slate-900">3. Field-Calibrated Model <span class="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded px-1.5 py-0.5 ml-1">Default</span></h3>
+            <p>
+              Calibrated by least squares on typical 10-minute station readings from a field survey (18 physically consistent stations). With <code class="font-mono bg-slate-100 px-1 rounded">R = L<sub>Amax</sub> &minus; L<sub>Amin</sub></code> and <code class="font-mono bg-slate-100 px-1 rounded">S = (L<sub>Aeq</sub> &minus; L<sub>Amin</sub>) / R</code>, each percentile sits at a fraction <em>p</em> of the range:
+            </p>
+            <div class="font-mono text-xs bg-slate-900 text-teal-300 p-2.5 rounded-lg space-y-1 overflow-x-auto">
+              <div>p = c<sub>0</sub> + c<sub>1</sub>S + c<sub>2</sub>&middot;min(R, 35) &nbsp;&rarr;&nbsp; L<sub>n</sub> = L<sub>Amin</sub> + p&middot;R</div>
+              <div>L<sub>A05</sub>: 0.4152, 0.8759, &minus;0.0070 &nbsp;|&nbsp; L<sub>A10</sub>: 0.2671, 0.9584, &minus;0.0057</div>
+              <div>L<sub>A50</sub>: &minus;0.2282, 1.0431, 0.0045 &nbsp;|&nbsp; L<sub>A90</sub>: &minus;0.4816, 1.0443, 0.0095</div>
+              <div>L<sub>A95</sub>: &minus;0.5257, 1.0508, 0.0103</div>
+            </div>
+            <p class="text-xs text-slate-600">
+              For durations or weightings other than the 10-min Slow reference, the spread about L<sub>A50</sub> is scaled by d<sub>2</sub>(600)/d<sub>2</sub>(N). Results are kept within [L<sub>Amin</sub>, L<sub>Amax</sub>], in order, and below the energy ceiling L<sub>n</sub> &le; L<sub>Aeq</sub> &minus; 10&nbsp;log<sub>10</sub>(n/100). Mean absolute error on the calibration stations: about 0.8 dB (L<sub>A05</sub>, L<sub>A10</sub>), 1.3 dB (L<sub>A50</sub>) and 2.0 dB (L<sub>A90</sub>, L<sub>A95</sub>).
+            </p>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <h3 class="font-bold text-slate-900">4. L<sub>max</sub>-Ratio Report Convention</h3>
+            <p>
+              Reproduces a reporting convention in which every percentile is a fixed fraction of L<sub>Amax</sub> (matches that typical-readings table to within 0.1 dB):
+            </p>
+            <div class="font-mono text-xs bg-slate-900 text-teal-300 p-2.5 rounded-lg space-y-1 overflow-x-auto">
+              <div>L<sub>A05</sub> = 0.995 L<sub>Amax</sub> &nbsp;|&nbsp; L<sub>A10</sub> = 0.990 L<sub>Amax</sub> &nbsp;|&nbsp; L<sub>A50</sub> = 0.950 L<sub>Amax</sub></div>
+              <div>L<sub>A90</sub> = 0.910 L<sub>Amax</sub> &nbsp;|&nbsp; L<sub>A95</sub> = 0.905 L<sub>Amax</sub></div>
+            </div>
+            <p class="text-xs text-slate-600">
+              This ignores L<sub>Aeq</sub> and L<sub>Amin</sub>, so when L<sub>Amax</sub> &minus; L<sub>Amin</sub> is small it can put L<sub>A90</sub>/L<sub>A95</sub> below the measured L<sub>Amin</sub>. Values are not clamped (so they match the convention) and such rows are flagged.
+            </p>
+          </div>
+        </div>
+
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-950 text-xs">
-          <strong>Field &amp; Regulatory Guidance:</strong> Compliance flags compare measured <code class="font-mono">L<sub>Aeq</sub></code> against the selected land-use zone limit for Daytime or Nighttime. Estimated <code class="font-mono">L<sub>n</sub></code> percentiles assume an approximately normal level distribution; when impulsive peaks skew <code class="font-mono">S = (L<sub>Aeq</sub> &minus; L<sub>Amin</sub>)/(L<sub>Amax</sub> &minus; L<sub>Amin</sub>) &gt; 0.65</code>, always verify with directly logged SLM percentile histograms. Regulatory limits are usually defined over the full day (06:00&ndash;22:00) or night (22:00&ndash;06:00) period, so a short-sample L<sub>Aeq</sub> comparison is a screening check only. WHO dwelling, bedroom and hospital-ward values are <em>indoor</em> guideline values. The FMEnv / EGASPIN 90 dB(A) value is an 8-hour worker exposure limit (FMEnv Table 4.2): it applies to the daily exposure L<sub>EX,8h</sub>, not to community or boundary noise.
+          <strong>Field &amp; Regulatory Guidance:</strong> Compliance flags compare measured <code class="font-mono">L<sub>Aeq</sub></code> against the selected land-use zone limit for Daytime or Nighttime. With the Gaussian model, estimated <code class="font-mono">L<sub>n</sub></code> percentiles assume an approximately normal level distribution; when impulsive peaks skew <code class="font-mono">S = (L<sub>Aeq</sub> &minus; L<sub>Amin</sub>)/(L<sub>Amax</sub> &minus; L<sub>Amin</sub>) &gt; 0.65</code>, always verify with directly logged SLM percentile histograms. Regulatory limits are usually defined over the full day (06:00&ndash;22:00) or night (22:00&ndash;06:00) period, so a short-sample L<sub>Aeq</sub> comparison is a screening check only. WHO dwelling, bedroom and hospital-ward values are <em>indoor</em> guideline values. The FMEnv / EGASPIN 90 dB(A) value is an 8-hour worker exposure limit (FMEnv Table 4.2): it applies to the daily exposure L<sub>EX,8h</sub>, not to community or boundary noise.
         </div>
       </div>
     </section>
@@ -1345,9 +1409,68 @@
       }
     };
 
+    // Ln estimation methods
+    const ESTIMATION_METHODS = {
+      FIELD: {
+        shortLabel: 'Field-calibrated',
+        label: 'Field-calibrated (typical survey readings, 10-min)',
+        note: 'Estimated Ln values follow a model calibrated on typical 10-min field survey readings (mean error about 0.8 dB for LA05/LA10, 1.3 dB for LA50 and 2 dB for LA90/LA95). They do not replace directly logged SLM percentiles in formal compliance submissions.'
+      },
+      LMAX_RATIO: {
+        shortLabel: 'Lmax-ratio',
+        label: 'Lmax-ratio report convention (fixed fractions of LAmax)',
+        note: 'Estimated Ln values use the Lmax-ratio report convention (LA05 = 0.995, LA10 = 0.990, LA50 = 0.950, LA90 = 0.910, LA95 = 0.905 × LAmax). This ignores LAeq and LAmin, so it is a reporting convention, not a measurement-based estimate.'
+      },
+      GAUSSIAN: {
+        shortLabel: 'Gaussian / Tippett',
+        label: 'Gaussian / Tippett d2(N) (theoretical)',
+        note: 'Estimated Ln values are Tippett Gaussian screening approximations and do not replace directly logged SLM percentiles in formal compliance submissions.'
+      }
+    };
+
+    /**
+     * Field-calibrated model, fitted by least squares to 18 physically consistent 10-min stations
+     * of the 2020 typical-readings survey (Slow weighting assumed). Each percentile sits at
+     *   p = c0 + c1 * S + c2 * min(R, rangeCap),  Ln = LAmin + clamp(p, 0, 1) * R
+     * where S = (LAeq - LAmin) / R and R = LAmax - LAmin (dB).
+     */
+    const FIELD_CALIBRATED_MODEL = {
+      refN: 600, // 10 min at Slow (1 s) weighting
+      rangeCap: 35,
+      coef: {
+        la05: [0.4152, 0.8759, -0.0070],
+        la10: [0.2671, 0.9584, -0.0057],
+        la50: [-0.2282, 1.0431, 0.0045],
+        la90: [-0.4816, 1.0443, 0.0095],
+        la95: [-0.5257, 1.0508, 0.0103]
+      }
+    };
+
+    // Lmax-ratio report convention: reproduces the 2021 typical-readings table to within 0.1 dB.
+    const LMAX_RATIO_MODEL = { la05: 0.995, la10: 0.99, la50: 0.95, la90: 0.91, la95: 0.905 };
+
+    function resolveEstimationMethod(raw) {
+      const n = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!n) return 'FIELD';
+      if (ESTIMATION_METHODS[String(raw).toUpperCase()]) return String(raw).toUpperCase();
+      if (n.includes('ratio') || n.includes('lmax') || n.includes('convention') || n.includes('report')) return 'LMAX_RATIO';
+      if (n.includes('gauss') || n.includes('tippett') || n.includes('theor')) return 'GAUSSIAN';
+      return 'FIELD';
+    }
+
+    /**
+     * Highest level each percentile can physically take for a given LAeq: a level exceeded
+     * n % of the time contributes at least (n/100) * 10^(Ln/10) to the energy average.
+     */
+    function energyUpperBounds(laeq) {
+      const ub = (n) => laeq - 10 * Math.log10(n / 100);
+      return { la05: ub(5), la10: ub(10), la50: ub(50), la90: ub(90), la95: ub(95) };
+    }
+
     // Global Application State
     const appState = {
       activeMode: 'single',
+      estimationMethod: 'FIELD',
       weighting: 'Slow',
       period: 'Day',
       lastSingleResult: null,
@@ -1410,6 +1533,8 @@
           customNightLimit: document.getElementById('customNightLimitInput').value,
           durationMin: document.getElementById('durationInput').value,
           weighting: appState.weighting,
+          estimationMethod: appState.estimationMethod,
+          batchDefaultMethod: document.getElementById('batchDefaultMethod').value,
           autoRefreshGps: document.getElementById('autoRefreshGpsCheckbox').checked,
           batchDefaultFramework: document.getElementById('batchDefaultFramework').value,
           batchDefaultZone: document.getElementById('batchDefaultZone').value,
@@ -1457,6 +1582,13 @@
           if (s.weighting === 'Fast' || s.weighting === 'Slow') {
             appState.weighting = s.weighting;
             applyWeightingButtonVisuals(s.weighting);
+          }
+          if (s.estimationMethod && ESTIMATION_METHODS[s.estimationMethod]) {
+            appState.estimationMethod = s.estimationMethod;
+            document.getElementById('estimationMethodSelect').value = s.estimationMethod;
+          }
+          if (s.batchDefaultMethod && ESTIMATION_METHODS[s.batchDefaultMethod]) {
+            document.getElementById('batchDefaultMethod').value = s.batchDefaultMethod;
           }
           if (typeof s.autoRefreshGps === 'boolean') {
             document.getElementById('autoRefreshGpsCheckbox').checked = s.autoRefreshGps;
@@ -1749,7 +1881,8 @@
       period,
       explicitLimit,
       customDay,
-      customNight
+      customNight,
+      method
     }) {
       const cleanStation = (stationId && String(stationId).trim()) ? String(stationId).trim() : 'STN-01';
       const normWeighting = String(weighting || 'Slow').trim().toLowerCase().startsWith('f') ? 'Fast' : 'Slow';
@@ -1770,21 +1903,24 @@
         };
       }
 
+      const methodKey = resolveEstimationMethod(method);
+      const methodObj = ESTIMATION_METHODS[methodKey];
       const dt = normWeighting === 'Fast' ? 0.125 : 1.0;
       const N = Math.max(2, Math.round((60.0 * durationMin) / dt));
       const d2 = computeTippettD2(N);
       const range = lamax - lamin;
-      const sigma = range > 0 ? range / d2 : 0.0;
+      let sigma = range > 0 ? range / d2 : 0.0;
 
-      // Gaussian percentile estimation using specified acoustic constants
-      let la50 = laeq - 0.115 * sigma * sigma;
-      let la05 = la50 + 1.6449 * sigma;
-      let la10 = la50 + 1.2816 * sigma;
-      let la90 = la50 - 1.2816 * sigma;
-      let la95 = la50 - 1.6449 * sigma;
+      let la05;
+      let la10;
+      let la50;
+      let la90;
+      let la95;
+      let clamped = false;
+      let boundIssue = false;
+      let boundWarning = '';
 
       // Strict clamping to [LAmin, LAmax] physical bounds + monotonic ordering
-      let clamped = false;
       const clampBound = (val) => {
         if (val < lamin) {
           clamped = true;
@@ -1797,11 +1933,73 @@
         return val;
       };
 
-      la95 = clampBound(la95);
-      la90 = Math.max(la95, clampBound(la90));
-      la50 = Math.max(la90, clampBound(la50));
-      la10 = Math.max(la50, clampBound(la10));
-      la05 = Math.max(la10, clampBound(la05));
+      if (methodKey === 'LMAX_RATIO') {
+        // Report convention reproduced from the 2021 typical-readings table: every Ln is a fixed
+        // fraction of LAmax. Deliberately NOT clamped, so the output matches that table; rows where
+        // the result breaks physical bounds are flagged instead.
+        const k = LMAX_RATIO_MODEL;
+        la05 = k.la05 * lamax;
+        la10 = k.la10 * lamax;
+        la50 = k.la50 * lamax;
+        la90 = k.la90 * lamax;
+        la95 = k.la95 * lamax;
+        const issues = [];
+        if (la95 < lamin) issues.push(`LA95${la90 < lamin ? ' & LA90' : ''} below LAmin`);
+        const ub = energyUpperBounds(laeq);
+        if (la50 > ub.la50 || la90 > ub.la90 || la95 > ub.la95) issues.push('LA50/LA90 above the level LAeq allows');
+        if (issues.length > 0) {
+          boundIssue = true;
+          boundWarning = `Lmax-ratio convention gives ${issues.join('; ')}: not physically possible for a measured record, so treat these values as report-style estimates only.`;
+        }
+        sigma = (la10 - la90) / (2 * 1.2816);
+      } else if (methodKey === 'FIELD' && range > 0) {
+        // Field-calibrated model: each Ln sits at a fitted fraction p of the [LAmin, LAmax] range,
+        // driven by where LAeq sits in that range (S) and by the range itself (R).
+        const m = FIELD_CALIBRATED_MODEL;
+        const S = (laeq - lamin) / range;
+        const Rm = Math.min(range, m.rangeCap);
+        const p = {};
+        ['la05', 'la10', 'la50', 'la90', 'la95'].forEach((key) => {
+          const c = m.coef[key];
+          p[key] = c[0] + c[1] * S + c[2] * Rm;
+        });
+        // Durations / weightings other than the 10-min Slow reference: rescale the spread about
+        // the median using the Tippett ratio d2(N_ref) / d2(N) (equal to 1 at the reference).
+        const spreadScale = computeTippettD2(m.refN) / d2;
+        const lvl = {};
+        ['la05', 'la10', 'la50', 'la90', 'la95'].forEach((key) => {
+          const pk = key === 'la50' ? p.la50 : p.la50 + (p[key] - p.la50) * spreadScale;
+          lvl[key] = lamin + Math.min(1, Math.max(0, pk)) * range;
+        });
+        // Energy-average ceiling: a level exceeded n % of the time cannot exceed LAeq - 10log10(n/100)
+        const ub = energyUpperBounds(laeq);
+        ['la05', 'la10', 'la50', 'la90', 'la95'].forEach((key) => {
+          lvl[key] = Math.min(lvl[key], ub[key]);
+        });
+        la95 = clampBound(lvl.la95);
+        la90 = Math.max(la95, clampBound(lvl.la90));
+        la50 = Math.max(la90, clampBound(lvl.la50));
+        la10 = Math.max(la50, clampBound(lvl.la10));
+        la05 = Math.max(la10, clampBound(lvl.la05));
+        clamped = false; // bounds are part of this model, not an exceptional event
+        if (range > m.rangeCap) {
+          boundWarning = `Range R = ${range.toFixed(1)} dB is wider than the calibration data (up to ${m.rangeCap} dB); estimates are extrapolated.`;
+        }
+        sigma = (la10 - la90) / (2 * 1.2816);
+      } else {
+        // Gaussian percentile estimation using specified acoustic constants
+        la50 = laeq - 0.115 * sigma * sigma;
+        la05 = la50 + 1.6449 * sigma;
+        la10 = la50 + 1.2816 * sigma;
+        la90 = la50 - 1.2816 * sigma;
+        la95 = la50 - 1.6449 * sigma;
+
+        la95 = clampBound(la95);
+        la90 = Math.max(la95, clampBound(la90));
+        la50 = Math.max(la90, clampBound(la50));
+        la10 = Math.max(la50, clampBound(la10));
+        la05 = Math.max(la10, clampBound(la05));
+      }
 
       // Skewness diagnostics
       const skewRatio = range > 0 ? (laeq - lamin) / range : 0.5;
@@ -1827,6 +2025,9 @@
 
       if (clamped) {
         skewWarning = (skewWarning ? skewWarning + ' ' : '') + 'Extreme tail percentile(s) clamped to [LAmin, LAmax] bounds.';
+      }
+      if (boundWarning) {
+        skewWarning = (skewWarning ? skewWarning + ' ' : '') + boundWarning;
       }
 
       // Regulatory Limit & Compliance Evaluation
@@ -1869,6 +2070,9 @@
         la95,
         skewRatio,
         clamped,
+        boundIssue,
+        method: methodKey,
+        methodLabel: methodObj.shortLabel,
         skewLevel,
         skewBadgeLabel,
         skewWarning,
@@ -1952,6 +2156,12 @@
       }
     }
 
+    function setEstimationMethod(methodKey) {
+      appState.estimationMethod = resolveEstimationMethod(methodKey);
+      document.getElementById('estimationMethodSelect').value = appState.estimationMethod;
+      handleSingleCalculate();
+    }
+
     function setWeighting(weighting) {
       appState.weighting = weighting;
       applyWeightingButtonVisuals(weighting);
@@ -2022,7 +2232,8 @@
         zoneId,
         period: appState.period,
         customDay,
-        customNight
+        customNight,
+        method: appState.estimationMethod
       });
 
       const errorBox = document.getElementById('singleErrorBox');
@@ -2049,7 +2260,7 @@
       // Update header & compliance banner
       const gpsSubtitleBit = (latitude && longitude) ? ` • GPS ${latitude}, ${longitude}` : '';
       document.getElementById('resultSubtitle').textContent =
-        `Station ${res.stationId}${gpsSubtitleBit} • ${res.durationMin} min ${res.weighting} weighting (N = ${res.N.toLocaleString()})`;
+        `Station ${res.stationId}${gpsSubtitleBit} • ${res.durationMin} min ${res.weighting} weighting (N = ${res.N.toLocaleString()}) • ${res.methodLabel} Ln`;
 
       const compBanner = document.getElementById('complianceBanner');
       const compFlag = document.getElementById('complianceFlagBadge');
@@ -2102,7 +2313,7 @@
         skewBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200';
         skewBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>${res.skewBadgeLabel}`;
         guidanceBanner.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 leading-relaxed';
-      } else if (res.skewLevel === 'moderate' || res.clamped) {
+      } else if (res.skewLevel === 'moderate' || res.clamped || res.boundIssue) {
         skewBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200';
         skewBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span>${res.skewBadgeLabel}`;
         guidanceBanner.className = 'rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-xs text-amber-950 leading-relaxed';
@@ -2113,7 +2324,7 @@
       }
 
       guidanceText.textContent = (res.skewWarning ? res.skewWarning + ' ' : '') +
-        'Estimated Ln values are Tippett Gaussian screening approximations and do not replace directly logged SLM percentiles in formal compliance submissions.';
+        ESTIMATION_METHODS[res.method].note;
 
       // Update visual acoustic distribution bar + Regulatory Limit marker
       document.getElementById('skewRatioLabel').textContent = `Skew S = ${res.skewRatio.toFixed(2)}`;
@@ -2166,14 +2377,16 @@
       document.getElementById('laeqInput').value = '42.6';
       document.getElementById('lamaxInput').value = '47.8';
       document.getElementById('laminInput').value = '38.4';
-      document.getElementById('durationInput').value = '5';
+      document.getElementById('durationInput').value = '10';
       document.getElementById('regFrameworkSelect').value = 'NESREA';
       populateZoneDropdown('regZoneSelect', 'NESREA', 'NESREA_B');
       toggleCustomLimitFields(false);
       appState.period = 'Day';
       applyPeriodButtonVisuals('Day');
       setWeighting('Slow');
-      showToast('Reset single-station inputs to default 5-min Slow Residential reference.');
+      appState.estimationMethod = 'FIELD';
+      document.getElementById('estimationMethodSelect').value = 'FIELD';
+      showToast('Reset single-station inputs to default 10-min Slow, field-calibrated Residential reference.');
     }
 
     function copySingleResults() {
@@ -2193,6 +2406,7 @@
         `Compliance: ${r.complianceStatus} | LAeq = ${r.laeq.toFixed(1)} dB(A) vs Limit = ${r.limit.toFixed(1)} dB(A) (Delta: ${r.signedDeltaStr})`,
         `Measured Inputs: LAeq = ${r.laeq.toFixed(1)} dB(A), LAmax = ${r.lamax.toFixed(1)} dB(A), LAmin = ${r.lamin.toFixed(1)} dB(A) (${r.durationMin} min, ${r.weighting}, N=${r.N})`,
         `Estimated Ln: LA90 = ${r.la90.toFixed(1)} dB(A) | LA50 = ${r.la50.toFixed(1)} dB(A) | LA10 = ${r.la10.toFixed(1)} dB(A) | LA05 = ${r.la05.toFixed(1)} dB(A) | LA95 = ${r.la95.toFixed(1)} dB(A)`,
+        `Ln Method: ${ESTIMATION_METHODS[r.method] ? ESTIMATION_METHODS[r.method].label : 'Gaussian / Tippett d2(N)'}`,
         `Diagnostics: Sigma = ${r.sigma.toFixed(2)} dB, d2(N) = ${r.d2.toFixed(2)}, ${r.skewBadgeLabel}`
       ].join('\n');
 
@@ -2506,6 +2720,7 @@
       const idxEnv = findCol(['environment', 'zone', 'location', 'landuse', 'environmentzone', 'receptor']);
       const idxPeriod = findCol(['period', 'timeperiod', 'daynight', 'shift']);
       const idxLimit = findCol(['limitdba', 'limit', 'threshold', 'standardlimit', 'regulatorylimit']);
+      const idxMethod = findCol(['method', 'lnmethod', 'estimationmethod', 'model']);
 
       if (idxLaeq === -1 || idxLamax === -1 || idxLamin === -1) {
         showToast('CSV must include columns for LAeq, LAmax, and LAmin.', 'error');
@@ -2515,12 +2730,13 @@
       const fallbackFw = document.getElementById('batchDefaultFramework').value;
       const fallbackZone = document.getElementById('batchDefaultZone').value;
       const fallbackPeriod = document.getElementById('batchDefaultPeriod').value;
-      const fallbackDur = parseFloat(document.getElementById('batchDefaultDuration').value) || 5;
+      const fallbackDur = parseFloat(document.getElementById('batchDefaultDuration').value) || 10;
+      const fallbackMethod = document.getElementById('batchDefaultMethod').value || 'FIELD';
       const fallbackWt = document.getElementById('batchDefaultWeighting').value || 'Slow';
       const fillBlankWithDeviceGps = document.getElementById('batchFillBlankGpsCheckbox').checked && appState.batchDeviceGps;
 
       const reservedIndices = new Set(
-        [idxStation, idxLat, idxLon, idxLaeq, idxLamax, idxLamin, idxDuration, idxWeighting, idxFramework, idxEnv, idxPeriod, idxLimit]
+        [idxStation, idxLat, idxLon, idxLaeq, idxLamax, idxLamin, idxDuration, idxWeighting, idxFramework, idxEnv, idxPeriod, idxLimit, idxMethod]
           .filter((i) => i !== -1)
       );
       const extraHeaders = rawHeaders.filter((_, idx) => !reservedIndices.has(idx));
@@ -2598,7 +2814,8 @@
           frameworkKey: matchedReg.frameworkKey,
           zoneId: matchedReg.zoneId,
           period: periodVal,
-          explicitLimit: explicitLimitVal
+          explicitLimit: explicitLimitVal,
+          method: (idxMethod !== -1 && cols[idxMethod] && cols[idxMethod].trim() !== '') ? cols[idxMethod].trim() : fallbackMethod
         });
 
         calc.rowNumber = r;
@@ -2709,7 +2926,7 @@
         const deltaColor = item.isExceedance ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
         const skewBadgeClass = item.skewLevel === 'high'
           ? 'bg-rose-100 text-rose-800'
-          : (item.skewLevel === 'moderate' || item.clamped)
+          : (item.skewLevel === 'moderate' || item.clamped || item.boundIssue)
             ? 'bg-amber-100 text-amber-800'
             : 'bg-slate-100 text-slate-700';
 
@@ -2758,6 +2975,7 @@
         'LAmin_dBA',
         'Duration_min',
         'Weighting',
+        'Ln_Method',
         'Sample_Count_N',
         'd2_Factor',
         'Sigma_dBA',
@@ -2788,7 +3006,7 @@
             r.gpsAccuracyM !== undefined ? r.gpsAccuracyM : '',
             ...metaCols,
             '', '', '', '', '', '', `ERROR: ${r.error}`,
-            '', '', '', '', '', '', '', '', '', '', '', '', ''
+            '', '', '', '', '', '', '', '', '', '', '', '', '', ''
           ].map(escapeCsv).join(',');
         }
 
@@ -2809,6 +3027,7 @@
           Number(r.lamin).toFixed(1),
           r.durationMin,
           r.weighting,
+          ESTIMATION_METHODS[r.method] ? ESTIMATION_METHODS[r.method].shortLabel : 'Gaussian / Tippett',
           r.N,
           Number(r.d2).toFixed(4),
           Number(r.sigma).toFixed(3),

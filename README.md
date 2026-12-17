@@ -8,7 +8,7 @@ The **Acoustic L<sub>n</sub> Percentile & Compliance Estimator** (`index.html`) 
 
 When an integrating Sound Level Meter (SLM) records summary energy and extreme descriptors (L<sub>Aeq</sub>, L<sub>Amax</sub>, and L<sub>Amin</sub>) without logging statistical exceedance histograms, this application:
 
-1. **Estimates Statistical Percentiles (L<sub>n</sub>):** Computes L<sub>A05</sub>, L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub>, and L<sub>A95</sub> dynamically for any averaged logging duration *T* (in minutes) and time-weighting response (**Slow** 1.0 s or **Fast** 0.125 s) using Tippett's exact expected normal range factor d<sub>2</sub>(N).
+1. **Estimates Statistical Percentiles (L<sub>n</sub>):** Computes L<sub>A05</sub>, L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub>, and L<sub>A95</sub> from the measured L<sub>Aeq</sub>, L<sub>Amax</sub> and L<sub>Amin</sub> using one of three selectable methods: a **Field-calibrated** model fitted to typical 10-minute survey readings (default), the **L<sub>max</sub>-ratio report convention**, or the original **Gaussian / Tippett d<sub>2</sub>(N)** model (Section 3). Any averaged logging duration *T* (in minutes) and time-weighting response (**Slow** 1.0 s or **Fast** 0.125 s) is supported.
 
 2. **Evaluates Environmental Compliance:** Compares measured L<sub>Aeq</sub> against location- and land-use-specific Daytime and Nighttime thresholds under **NESREA**, **FMEnv / EGASPIN**, **WHO Community Noise Guidelines**, or **Custom Site-Specific Limits**, generating signed margin values (&Delta;) and clear **COMPLIANT** / **EXCEEDANCE** flags.
 
@@ -39,6 +39,45 @@ Because the entire calculation engine, regulatory database, and user interface r
 > **Mobile GPS Permission Note:** Some mobile browsers restrict access to `navigator.geolocation` when an HTML file is opened directly from local storage (`file://`). If browser security blocks automatic GPS on a local file, serve the file over `localhost` or HTTPS, or type decimal-degree coordinates directly into the `Latitude` and `Longitude` fields.
 
 ## 3. Mathematical & Acoustic Methodology
+
+### 3.0 Choosing an L<sub>n</sub> Estimation Method
+
+The **L<sub>n</sub> Estimation Method** selector (Mode 1) and the **L<sub>n</sub> Method** batch default (Mode 2, or an optional `Method` CSV column) choose how percentiles are generated:
+
+| Method | What it reproduces | Uses |
+| :--- | :--- | :--- |
+| **Field-calibrated** (default) | Typical 10-min station readings from a field survey (Table 1 of *Typical noise reading.pdf*, 2020) | L<sub>Aeq</sub>, L<sub>Amax</sub>, L<sub>Amin</sub>, T, weighting |
+| **L<sub>max</sub>-ratio convention** | The 2021 typical-readings table (Table 2), to within 0.1 dB | L<sub>Amax</sub> only |
+| **Gaussian / Tippett** | Theoretical normal-distribution model (Sections 3.1–3.4) | L<sub>Aeq</sub>, L<sub>Amax</sub>, L<sub>Amin</sub>, T, weighting |
+
+#### Field-calibrated model
+
+Fitted by least squares to the 18 physically consistent stations of the 2020 table (AQN15, AQN16 and AQN17C1 were left out: in those rows L<sub>Aeq</sub> is below L<sub>Amin</sub> or below L<sub>A90</sub>, which cannot happen in a measured record). With R = L<sub>Amax</sub> &minus; L<sub>Amin</sub> and S = (L<sub>Aeq</sub> &minus; L<sub>Amin</sub>) / R, each percentile sits at a fraction *p* of the measured range:
+
+> **p<sub>n</sub> = c<sub>0</sub> + c<sub>1</sub>&middot;S + c<sub>2</sub>&middot;min(R, 35)** &nbsp;&nbsp;&rarr;&nbsp;&nbsp; **L<sub>An</sub> = L<sub>Amin</sub> + clamp(p<sub>n</sub>, 0, 1)&middot;R**
+
+| Percentile | c<sub>0</sub> | c<sub>1</sub> (S) | c<sub>2</sub> (R, dB) |
+| :--- | ---: | ---: | ---: |
+| L<sub>A05</sub> | 0.4152 | 0.8759 | &minus;0.0070 |
+| L<sub>A10</sub> | 0.2671 | 0.9584 | &minus;0.0057 |
+| L<sub>A50</sub> | &minus;0.2282 | 1.0431 | 0.0045 |
+| L<sub>A90</sub> | &minus;0.4816 | 1.0443 | 0.0095 |
+| L<sub>A95</sub> | &minus;0.5257 | 1.0508 | 0.0103 |
+
+* **Duration / weighting:** the calibration data are 10-minute averages, taken as Slow weighting (N = 600). For any other T or weighting, the spread of each percentile about L<sub>A50</sub> is scaled by d<sub>2</sub>(600) / d<sub>2</sub>(N), which is 1 at the reference.
+* **Physical limits:** results are kept within [L<sub>Amin</sub>, L<sub>Amax</sub>], in order, and below the energy ceiling L<sub>An</sub> &le; L<sub>Aeq</sub> &minus; 10&nbsp;log<sub>10</sub>(n/100) (for example L<sub>A90</sub> &le; L<sub>Aeq</sub> + 0.46 dB).
+* **Range cap:** the calibration ranges run from 5.6 to 33.2 dB, so R is capped at 35 dB in the formula and a note is shown when R is wider.
+* **Accuracy on the 2020 table (all 20 valid rows, 10 min Slow):** mean absolute error 0.95 / 1.02 / 1.76 / 2.63 / 2.65 dB for L<sub>A05</sub> / L<sub>A10</sub> / L<sub>A50</sub> / L<sub>A90</sub> / L<sub>A95</sub>, against 0.98 / 1.01 / 2.21 / 3.55 / 3.79 dB for the Gaussian model. On the 18 calibration rows alone: 0.8 / 0.8 / 1.3 / 2.0 / 2.0 dB.
+
+#### L<sub>max</sub>-ratio report convention
+
+In the 2021 typical-readings table every percentile is a fixed fraction of L<sub>Amax</sub>:
+
+> **L<sub>A05</sub> = 0.995&middot;L<sub>Amax</sub>, L<sub>A10</sub> = 0.990&middot;L<sub>Amax</sub>, L<sub>A50</sub> = 0.950&middot;L<sub>Amax</sub>, L<sub>A90</sub> = 0.910&middot;L<sub>Amax</sub>, L<sub>A95</sub> = 0.905&middot;L<sub>Amax</sub>**
+
+This reproduces all 21 rows of that table to within 0.1 dB (rounding). Because it ignores L<sub>Aeq</sub> and L<sub>Amin</sub>, it puts L<sub>A95</sub> below the measured L<sub>Amin</sub> whenever L<sub>Amax</sub> &minus; L<sub>Amin</sub> is under 9.5 % of L<sub>Amax</sub> (10 of the 21 rows), and it can put L<sub>A50</sub> or L<sub>A90</sub> above the level the measured L<sub>Aeq</sub> allows (14 of the 21 rows fail one of these checks). The app does not clamp these values (so they match the convention) but flags such rows in the diagnostic note and batch table. Use it only where a report must follow that convention.
+
+The Gaussian / Tippett model is described below.
 
 ### 3.1 Effective Sample Count (N)
 
@@ -148,7 +187,8 @@ Selecting **Custom Site-Specific Limit** unlocks direct numeric inputs for custo
 
 2. **Input Meter Readings:**
    * Enter L<sub>Aeq</sub>, L<sub>Amax</sub>, and L<sub>Amin</sub> in dB(A) (must satisfy L<sub>Amin</sub> &le; L<sub>Aeq</sub> &le; L<sub>Amax</sub>).
-   * Select a duration preset (`3 min`, `5 min`, `10 min`, `15 min`) or type any custom duration T > 0, then select **Slow (1.0 s)** or **Fast (0.125 s)**.
+   * Choose the **L<sub>n</sub> Estimation Method** (Field-calibrated by default; see Section 3.0).
+   * Select a duration preset (`3 min`, `5 min`, `10 min`, `15 min`; default 10 min) or type any custom duration T > 0, then select **Slow (1.0 s)** or **Fast (0.125 s)**.
 
 3. **Select Regulatory Context:**
    * Choose the **Regulatory Standard**, **Environment / Land-Use Location Zone**, and **Daytime / Nighttime** period.
@@ -160,7 +200,7 @@ Selecting **Custom Site-Specific Limit** unlocks direct numeric inputs for custo
 ### 5.2 Mode 2: Batch CSV Upload & Multi-Station Processor
 
 1. **Configure Batch Fallback Defaults:**
-   * Set default **Standard**, **Environment / Zone**, **Period**, **Duration**, and **Weighting**. Any row in your CSV that omits optional metadata columns automatically inherits these fallback values.
+   * Set default **L<sub>n</sub> Method**, **Standard**, **Environment / Zone**, **Period**, **Duration**, and **Weighting**. Any row in your CSV that omits optional metadata columns automatically inherits these fallback values.
 
 2. **Upload or Paste CSV Data:**
    * Drag and drop a `.csv` file onto the upload zone, tap to browse on mobile/desktop, or expand **Or Paste Raw CSV Text Directly** to paste tabular rows.
@@ -192,6 +232,7 @@ Only `LAeq`, `LAmax`, and `LAmin` are strictly required. Column headers are matc
 | `Environment` | `Zone`, `Location`, `LandUse`, `Receptor` | Optional | Zone code or keyword (e.g., `Residential`, `Hospital`, `Commercial`, `Industrial`). |
 | `Period` | `TimePeriod`, `DayNight`, `Shift` | Optional | `Day` (`Daytime`) or `Night` (`Nighttime`). |
 | `Limit_dBA` | `Limit`, `Threshold`, `RegulatoryLimit` | Optional | Explicit numeric limit in dB(A) overriding keyword rules for that row (the zone is then tagged *CSV limit override* in the results). |
+| `Method` | `Ln_Method`, `EstimationMethod`, `Model` | Optional | L<sub>n</sub> method for that row: `Field`, `Lmax-ratio` (or `Ratio`), or `Gaussian` (or `Tippett`). Blank uses the batch default. |
 
 ### 6.2 Sample Multi-Environment CSV Input
 
@@ -208,7 +249,7 @@ STN-06,4.809200,7.041100,Custom,Compressor Skid Boundary,Day,64.0,72.5,57.8,15,S
 ### 6.3 Exported CSV Columns
 
 Both **Export Session CSV** (Mode 1) and **Download Calculated CSV** (Mode 2) output standardized columns:
-`Station_ID`, `Latitude`, `Longitude`, `GPS_Accuracy_m`, *[any passthrough columns]*, `Regulatory_Standard`, `Environment_Zone`, `Assessment_Period`, `Limit_dBA`, `LAeq_dBA`, `Delta_dBA`, `Compliance_Flag`, `LAmax_dBA`, `LAmin_dBA`, `Duration_min`, `Weighting`, `Sample_Count_N`, `d2_Factor`, `Sigma_dBA`, `LA05_dBA`, `LA10_dBA`, `LA50_dBA`, `LA90_dBA`, `LA95_dBA`, `Skew_Diagnostic`, and `Timestamp`.
+`Station_ID`, `Latitude`, `Longitude`, `GPS_Accuracy_m`, *[any passthrough columns]*, `Regulatory_Standard`, `Environment_Zone`, `Assessment_Period`, `Limit_dBA`, `LAeq_dBA`, `Delta_dBA`, `Compliance_Flag`, `LAmax_dBA`, `LAmin_dBA`, `Duration_min`, `Weighting`, `Ln_Method`, `Sample_Count_N`, `d2_Factor`, `Sigma_dBA`, `LA05_dBA`, `LA10_dBA`, `LA50_dBA`, `LA90_dBA`, `LA95_dBA`, `Skew_Diagnostic`, and `Timestamp`.
 
 ## 7. Data Persistence & Privacy
 
@@ -220,7 +261,7 @@ Both **Export Session CSV** (Mode 1) and **Download Calculated CSV** (Mode 2) ou
 
 ## 8. Regulatory Reporting Disclaimer
 
-Estimated L<sub>A05</sub>, L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub>, and L<sub>A95</sub> values computed by this tool are theoretical Gaussian screening approximations derived from summary descriptors (L<sub>Aeq</sub>, L<sub>Amax</sub>, L<sub>Amin</sub>). Regulatory limits are generally defined over the full day or night period, so comparing a short-sample L<sub>Aeq</sub> (for example 5 or 15 minutes) with them is a screening indication, not a formal compliance determination. Always confirm limit values against the current gazetted text before reporting. In formal regulatory baseline or compliance submissions (such as ISO 1996-2, NESREA, or FMEnv EIA reports), back-calculated percentiles must be clearly labeled as **Estimated (Screening)** and should not substitute for directly logged SLM percentile distributions whenever L<sub>n</sub> logging is available.
+Estimated L<sub>A05</sub>, L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub>, and L<sub>A95</sub> values computed by this tool are screening estimates (field-calibrated, report-convention or theoretical Gaussian, depending on the method selected) derived from summary descriptors (L<sub>Aeq</sub>, L<sub>Amax</sub>, L<sub>Amin</sub>). Regulatory limits are generally defined over the full day or night period, so comparing a short-sample L<sub>Aeq</sub> (for example 5 or 15 minutes) with them is a screening indication, not a formal compliance determination. Always confirm limit values against the current gazetted text before reporting. In formal regulatory baseline or compliance submissions (such as ISO 1996-2, NESREA, or FMEnv EIA reports), back-calculated percentiles must be clearly labeled as **Estimated (Screening)** and should not substitute for directly logged SLM percentile distributions whenever L<sub>n</sub> logging is available.
 ## 9. License & Contributions
 
 This project is open source. See the `LICENSE` file in the repository. Issues and pull requests (corrections to regulatory values with a cited source are especially welcome) can be raised on the GitHub repository.
