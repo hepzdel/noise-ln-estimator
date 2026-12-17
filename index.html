@@ -788,6 +788,10 @@
             <p class="text-xs text-slate-500 mt-0.5">Automatically stored in localStorage across page reloads and mobile browser restarts</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <label for="sessionEnergyMeanToggle" class="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900 text-xs sm:text-sm font-semibold cursor-pointer select-none transition" title="Add a multi-station summary row: energy-mean LAeq, max LAmax, mean LAmin and descriptive Ln">
+              <input id="sessionEnergyMeanToggle" type="checkbox" onchange="setEnergyMean(this.checked)" class="w-4 h-4 accent-indigo-600" />
+              <span>Energy-Mean Summary</span>
+            </label>
             <button
               type="button"
               onclick="exportSessionLogCsv()"
@@ -823,9 +827,11 @@
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Aeq</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">Delta</th>
                 <th class="px-3 py-2.5 text-left whitespace-nowrap">Compliance Flag</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-orange-300">L<sub>A05</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap text-amber-300">L<sub>A10</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap text-teal-300">L<sub>A50</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap text-indigo-300">L<sub>A95</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Amax</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">L<sub>Amin</sub></th>
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">Dur</th>
@@ -834,8 +840,10 @@
               </tr>
             </thead>
             <tbody id="sessionLogBody" class="divide-y divide-slate-100 bg-white font-mono tabular-nums"></tbody>
+            <tfoot id="sessionEnergyMeanFoot" class="font-mono tabular-nums"></tfoot>
           </table>
         </div>
+        <p id="sessionEnergyMeanNote" class="hidden text-[11px] text-slate-500"></p>
       </div>
     </section>
 
@@ -1112,7 +1120,7 @@
             <div id="kpiExceedanceRows" class="font-mono text-2xl font-extrabold text-rose-900 mt-0.5 tabular-nums">0</div>
           </div>
           <div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5">
-            <div class="text-xs font-semibold text-sky-800">Mean L<sub>Aeq</sub></div>
+            <div id="kpiMeanLaeqLabel" class="text-xs font-semibold text-sky-800">Mean L<sub>Aeq</sub></div>
             <div id="kpiMeanLaeq" class="font-mono text-2xl font-extrabold text-sky-900 mt-0.5 tabular-nums">--</div>
           </div>
         </div>
@@ -1145,7 +1153,13 @@
               Compliant Only (<span id="filterCompliantCount">0</span>)
             </button>
           </div>
-          <span id="batchInvalidHint" class="hidden text-xs font-semibold text-rose-700"></span>
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="batchInvalidHint" class="hidden text-xs font-semibold text-rose-700"></span>
+            <label for="batchEnergyMeanToggle" class="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900 text-xs sm:text-sm font-semibold cursor-pointer select-none transition" title="Add a multi-station summary row: energy-mean LAeq, max LAmax, mean LAmin and descriptive Ln">
+              <input id="batchEnergyMeanToggle" type="checkbox" onchange="setEnergyMean(this.checked)" class="w-4 h-4 accent-indigo-600" />
+              <span>Energy-Mean Summary</span>
+            </label>
+          </div>
         </div>
 
         <!-- Responsive Batch Results Table -->
@@ -1162,9 +1176,11 @@
                 <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Aeq</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Delta</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Compliance Flag</th>
-                <th class="px-3 py-3 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-orange-300">L<sub>A05</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap text-amber-300">L<sub>A10</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap text-teal-300">L<sub>A50</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-sky-300">L<sub>A90</sub></th>
+                <th class="px-3 py-3 text-right whitespace-nowrap text-indigo-300">L<sub>A95</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Amax</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">L<sub>Amin</sub></th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Dur / Wt</th>
@@ -1173,8 +1189,10 @@
               </tr>
             </thead>
             <tbody id="batchResultsBody" class="divide-y divide-slate-100 bg-white font-mono tabular-nums"></tbody>
+            <tfoot id="batchEnergyMeanFoot" class="font-mono tabular-nums"></tfoot>
           </table>
         </div>
+        <p id="batchEnergyMeanNote" class="hidden text-[11px] text-slate-500"></p>
       </div>
     </section>
 
@@ -1471,6 +1489,7 @@
     const appState = {
       activeMode: 'single',
       estimationMethod: 'FIELD',
+      showEnergyMean: false,
       weighting: 'Slow',
       period: 'Day',
       lastSingleResult: null,
@@ -1534,6 +1553,7 @@
           durationMin: document.getElementById('durationInput').value,
           weighting: appState.weighting,
           estimationMethod: appState.estimationMethod,
+          showEnergyMean: appState.showEnergyMean,
           batchDefaultMethod: document.getElementById('batchDefaultMethod').value,
           autoRefreshGps: document.getElementById('autoRefreshGpsCheckbox').checked,
           batchDefaultFramework: document.getElementById('batchDefaultFramework').value,
@@ -1586,6 +1606,11 @@
           if (s.estimationMethod && ESTIMATION_METHODS[s.estimationMethod]) {
             appState.estimationMethod = s.estimationMethod;
             document.getElementById('estimationMethodSelect').value = s.estimationMethod;
+          }
+          if (typeof s.showEnergyMean === 'boolean') {
+            appState.showEnergyMean = s.showEnergyMean;
+            document.getElementById('sessionEnergyMeanToggle').checked = s.showEnergyMean;
+            document.getElementById('batchEnergyMeanToggle').checked = s.showEnergyMean;
           }
           if (s.batchDefaultMethod && ESTIMATION_METHODS[s.batchDefaultMethod]) {
             document.getElementById('batchDefaultMethod').value = s.batchDefaultMethod;
@@ -2479,6 +2504,7 @@
       const tbody = document.getElementById('sessionLogBody');
 
       countEl.textContent = appState.sessionLog.length;
+      renderEnergyMeanFoot('session', appState.sessionLog);
       if (appState.sessionLog.length === 0) {
         card.classList.add('hidden');
         tbody.innerHTML = '';
@@ -2505,9 +2531,11 @@
             <td class="px-3 py-2.5 text-right font-bold text-slate-900">${Number(r.laeq).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right ${deltaColor}">${r.delta >= 0 ? '+' : ''}${Number(r.delta).toFixed(1)}</td>
             <td class="px-3 py-2.5 font-sans whitespace-nowrap">${flagBadge}</td>
-            <td class="px-3 py-2.5 text-right font-bold text-sky-800">${Number(r.la90).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-orange-800">${Number(r.la05).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right font-bold text-amber-800">${Number(r.la10).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right font-bold text-teal-800">${Number(r.la50).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-sky-800">${Number(r.la90).toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-indigo-800">${Number(r.la95).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-700">${Number(r.lamax).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-700">${Number(r.lamin).toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-600">${r.durationMin}m</td>
@@ -2524,7 +2552,7 @@
 
     function exportSessionLogCsv() {
       if (appState.sessionLog.length === 0) return;
-      const csvContent = buildCsvFromResults(appState.sessionLog);
+      const csvContent = buildCsvFromResults(appState.sessionLog, appState.showEnergyMean);
       triggerCsvDownload(csvContent, `acoustic_ln_compliance_session_${formatDateStamp()}.csv`);
       showToast('Exported Field Session Log CSV.');
     }
@@ -2845,7 +2873,7 @@
       document.getElementById('kpiTotalRows').textContent = results.length;
       document.getElementById('kpiCompliantRows').textContent = compliantCount;
       document.getElementById('kpiExceedanceRows').textContent = exceedanceCount;
-      document.getElementById('kpiMeanLaeq').textContent = validCount > 0 ? `${(sumLaeq / validCount).toFixed(1)} dB` : '--';
+      updateBatchMeanKpi();
 
       document.getElementById('filterAllCount').textContent = results.length;
       document.getElementById('filterExceedCount').textContent = exceedanceCount;
@@ -2891,10 +2919,12 @@
         return true;
       });
 
+      renderEnergyMeanFoot('batch', filtered);
+
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="17" class="px-4 py-6 text-center font-sans text-xs sm:text-sm text-slate-500">
+            <td colspan="19" class="px-4 py-6 text-center font-sans text-xs sm:text-sm text-slate-500">
               No station records match the selected filter.
             </td>
           </tr>
@@ -2912,7 +2942,7 @@
               <td class="px-3 py-2.5 font-sans font-bold text-rose-900 whitespace-nowrap">${escapeHtml(item.stationId || `Row ${item.rowNumber}`)}</td>
               <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${latCell}</td>
               <td class="px-3 py-2.5 text-right text-slate-700 whitespace-nowrap">${lonCell}</td>
-              <td colspan="13" class="px-3 py-2.5 font-sans text-xs text-rose-800">${escapeHtml(item.error)}</td>
+              <td colspan="15" class="px-3 py-2.5 font-sans text-xs text-rose-800">${escapeHtml(item.error)}</td>
               <td class="px-3 py-2.5 font-sans whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Invalid Row</span>
               </td>
@@ -2941,9 +2971,11 @@
             <td class="px-3 py-2.5 text-right font-bold text-slate-900">${item.laeq.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right ${deltaColor}">${item.delta >= 0 ? '+' : ''}${item.delta.toFixed(1)}</td>
             <td class="px-3 py-2.5 font-sans whitespace-nowrap">${flagHtml}</td>
-            <td class="px-3 py-2.5 text-right font-bold text-sky-800 bg-sky-50/30">${item.la90.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-orange-800 bg-orange-50/30">${item.la05.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right font-bold text-amber-800 bg-amber-50/30">${item.la10.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right font-bold text-teal-800 bg-teal-50/30">${item.la50.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-sky-800 bg-sky-50/30">${item.la90.toFixed(1)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-indigo-800 bg-indigo-50/30">${item.la95.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-700">${item.lamax.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-700">${item.lamin.toFixed(1)}</td>
             <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap">${item.durationMin}m / ${item.weighting}</td>
@@ -2956,7 +2988,7 @@
       }).join('');
     }
 
-    function buildCsvFromResults(records) {
+    function buildCsvFromResults(records, includeEnergyMean = false) {
       const extraHeaders = records[0]?.extraHeaders || [];
       const headers = [
         'Station_ID',
@@ -3041,7 +3073,213 @@
         ].map(escapeCsv).join(',');
       });
 
+      if (includeEnergyMean) {
+        const em = computeEnergyMeanSummary(records);
+        if (em) {
+          const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : '');
+          rows.push([
+            `SUMMARY (n=${em.count}${em.weighted ? ', duration-weighted' : ''})`,
+            '', '', '',
+            ...extraHeaders.map(() => ''),
+            em.standardName ?? 'Mixed',
+            em.zoneLabel ?? 'Mixed',
+            em.period ?? 'Mixed',
+            em.limit !== null ? em.limit.toFixed(1) : '',
+            f1(em.laeq),
+            em.limit !== null ? `${em.delta >= 0 ? '+' : ''}${em.delta.toFixed(1)}` : '',
+            em.complianceStatus,
+            f1(em.lamax),
+            f1(em.lamin),
+            Number.isFinite(em.totalDuration) ? Math.round(em.totalDuration * 10) / 10 : '',
+            em.weighting ?? 'Mixed',
+            em.methodLabel ?? 'Mixed',
+            '', '', '',
+            f1(em.la05), f1(em.la10), f1(em.la50), f1(em.la90), f1(em.la95),
+            summaryMethodText(em),
+            new Date().toISOString()
+          ].map(escapeCsv).join(','));
+        }
+      }
+
       return [headers.join(','), ...rows].join('\n');
+    }
+
+    // =========================================================================
+    // 5B. MULTI-STATION SUMMARY ROW (ENERGY MEAN, PER-DESCRIPTOR RULES)
+    // Follows Ahmadu (2026), Energy Mean Noise Calculation, doi:10.5281/zenodo.24472853:
+    //   LAeq      -> energy mean (duration-weighted when durations differ)   [s4.1, eq. 2]
+    //   LAmax     -> highest value (worst case)                              [s4.2, Table 2]
+    //   LAmin     -> arithmetic mean, range reported                         [s4.3]
+    //   LA05-LA95 -> energy mean as a descriptive statistic only; NOT a true
+    //                percentile of the combined record                       [s4.4, Table 3]
+    // =========================================================================
+
+    /** Weighted energy mean: 10 log10( sum(w_i 10^(L_i/10)) / sum(w_i) ); equal weights when w omitted */
+    function energyMeanDb(values, weights = null) {
+      let num = 0;
+      let den = 0;
+      values.forEach((raw, i) => {
+        const L = Number(raw);
+        const w = weights ? Number(weights[i]) : 1;
+        if (!Number.isFinite(L) || !Number.isFinite(w) || w <= 0) return;
+        num += w * Math.pow(10, L / 10);
+        den += w;
+      });
+      return den > 0 ? 10 * Math.log10(num / den) : NaN;
+    }
+
+    function computeEnergyMeanSummary(records) {
+      const valid = (records || []).filter((r) => r && r.valid !== false && Number.isFinite(Number(r.laeq)));
+      if (valid.length === 0) return null;
+
+      const durations = valid.map((r) => Number(r.durationMin));
+      const durationsOk = durations.every((d) => Number.isFinite(d) && d > 0);
+      const weighted = durationsOk && new Set(durations.map((d) => d.toFixed(4))).size > 1;
+      const weights = weighted ? durations : null;
+      const totalDuration = durationsOk ? durations.reduce((s, d) => s + d, 0) : NaN;
+
+      const em = (key) => energyMeanDb(valid.map((r) => r[key]), weights);
+      const lamins = valid.map((r) => Number(r.lamin));
+      const common = (key) => {
+        const vals = new Set(valid.map((r) => String(r[key])));
+        return vals.size === 1 ? valid[0][key] : null;
+      };
+      const commonLimit = common('limit');
+      const summary = {
+        count: valid.length,
+        weighted,
+        totalDuration,
+        laeq: em('laeq'),
+        lamax: Math.max(...valid.map((r) => Number(r.lamax))),
+        lamin: lamins.reduce((s, x) => s + x, 0) / lamins.length,
+        laminLow: Math.min(...lamins),
+        laminHigh: Math.max(...lamins),
+        la05: em('la05'),
+        la10: em('la10'),
+        la50: em('la50'),
+        la90: em('la90'),
+        la95: em('la95'),
+        standardName: common('standardName'),
+        zoneCode: common('zoneCode'),
+        zoneLabel: common('zoneLabel'),
+        period: common('period'),
+        methodLabel: common('methodLabel'),
+        weighting: common('weighting'),
+        limit: commonLimit !== null ? Number(commonLimit) : null,
+        delta: NaN,
+        isExceedance: false,
+        complianceStatus: 'MIXED LIMITS'
+      };
+      if (summary.limit !== null) {
+        summary.delta = summary.laeq - summary.limit;
+        summary.isExceedance = summary.laeq > summary.limit;
+        summary.complianceStatus = summary.isExceedance ? 'EXCEEDANCE' : 'COMPLIANT';
+      }
+      return summary;
+    }
+
+    function summaryMethodText(em) {
+      const eqMean = em.weighted ? 'duration-weighted energy mean' : 'energy mean';
+      return `LAeq = ${eqMean}; LA05-LA95 = ${eqMean} of the estimates (descriptive only, not true percentiles of the combined record); ` +
+        `LAmax = highest value (worst case); LAmin = arithmetic mean (range ${em.laminLow.toFixed(1)}-${em.laminHigh.toFixed(1)})`;
+    }
+
+    function renderEnergyMeanFoot(target, records) {
+      const foot = document.getElementById(target === 'batch' ? 'batchEnergyMeanFoot' : 'sessionEnergyMeanFoot');
+      const note = document.getElementById(target === 'batch' ? 'batchEnergyMeanNote' : 'sessionEnergyMeanNote');
+      if (!foot || !note) return;
+      const em = appState.showEnergyMean ? computeEnergyMeanSummary(records) : null;
+      if (!em) {
+        foot.innerHTML = '';
+        note.classList.add('hidden');
+        if (appState.showEnergyMean) {
+          note.textContent = 'Summary row: no valid stations to summarise.';
+          note.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : '—');
+      const td = 'px-3 py-3 border-t-2 border-indigo-300 align-top';
+      const tag = (text, cls = 'text-slate-500') => `<div class="font-sans text-[10px] font-semibold ${cls} whitespace-nowrap">${text}</div>`;
+      const eqTag = em.weighted ? 'energy mean (T-wtd)' : 'energy mean';
+      const lnTag = tag('descriptive*', 'text-indigo-700');
+      const flagHtml = em.limit === null
+        ? '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-slate-200 text-slate-700">MIXED LIMITS</span>'
+        : em.isExceedance
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">EXCEEDANCE</span>'
+          : '<span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">COMPLIANT</span>';
+      const deltaCell = em.limit === null ? '—' : `${em.delta >= 0 ? '+' : ''}${em.delta.toFixed(1)}`;
+      const deltaColor = em.limit === null ? 'text-slate-500' : (em.isExceedance ? 'text-rose-700' : 'text-emerald-700');
+      const zoneText = em.standardName !== null && em.zoneCode !== null
+        ? `${escapeHtml(em.standardName)} &bull; ${escapeHtml(em.zoneCode)}`
+        : 'Mixed';
+      const durText = Number.isFinite(em.totalDuration) ? `${Math.round(em.totalDuration * 10) / 10}m` : '—';
+
+      const lead = `
+            <td class="${td} font-sans font-extrabold text-indigo-950 whitespace-nowrap">Summary (n=${em.count})${tag(em.weighted ? 'duration-weighted' : 'equal weights')}</td>
+            <td class="${td} text-right text-slate-400">—</td>
+            <td class="${td} text-right text-slate-400">—</td>
+            <td class="${td} font-sans text-slate-700 whitespace-nowrap">${zoneText}</td>
+            <td class="${td} font-sans text-slate-700 whitespace-nowrap">${em.period !== null ? escapeHtml(em.period) : 'Mixed'}</td>
+            <td class="${td} text-right text-slate-700">${em.limit !== null ? em.limit.toFixed(1) : '—'}</td>
+            <td class="${td} text-right font-extrabold text-slate-900">${f1(em.laeq)}${tag(eqTag, 'text-indigo-700')}</td>
+            <td class="${td} text-right font-bold ${deltaColor}">${deltaCell}</td>
+            <td class="${td} font-sans whitespace-nowrap">${flagHtml}</td>
+            <td class="${td} text-right font-bold text-orange-800">${f1(em.la05)}${lnTag}</td>
+            <td class="${td} text-right font-bold text-amber-800">${f1(em.la10)}${lnTag}</td>
+            <td class="${td} text-right font-bold text-teal-800">${f1(em.la50)}${lnTag}</td>
+            <td class="${td} text-right font-bold text-sky-800">${f1(em.la90)}${lnTag}</td>
+            <td class="${td} text-right font-bold text-indigo-800">${f1(em.la95)}${lnTag}</td>
+            <td class="${td} text-right font-bold text-slate-700">${f1(em.lamax)}${tag('max (worst case)')}</td>
+            <td class="${td} text-right font-bold text-slate-700">${f1(em.lamin)}${tag('arith. mean')}</td>`;
+      const tail = target === 'batch'
+        ? `<td class="${td} text-right text-slate-600 whitespace-nowrap">${durText}</td><td class="${td} text-right text-slate-400">—</td><td class="${td} font-sans text-[11px] text-indigo-900 whitespace-nowrap">Multi-station summary</td>`
+        : `<td class="${td} text-right text-slate-600">${durText}</td><td class="${td} text-slate-400">—</td><td class="${td}"></td>`;
+
+      foot.innerHTML = `<tr class="bg-indigo-50/80">${lead}${tail}</tr>`;
+      const eqFormula = em.weighted
+        ? `10&nbsp;log<sub>10</sub>[&Sigma;&nbsp;T<sub>i</sub>&middot;10<sup>L<sub>i</sub>/10</sup> / &Sigma;&nbsp;T<sub>i</sub>], weighted by each station's duration T<sub>i</sub> because the durations differ`
+        : '10&nbsp;log<sub>10</sub>[(1/n)&nbsp;&Sigma;&nbsp;10<sup>L<sub>i</sub>/10</sup>]';
+      note.innerHTML = `<strong>Summary of ${em.count} valid station${em.count === 1 ? '' : 's'}${target === 'batch' ? ' shown' : ''}:</strong> ` +
+        `L<sub>Aeq</sub> is the energy mean ${eqFormula}. ` +
+        `L<sub>Amax</sub> is the highest value (worst case). L<sub>Amin</sub> is the arithmetic mean (range ${em.laminLow.toFixed(1)}&ndash;${em.laminHigh.toFixed(1)} dB(A)). ` +
+        `*L<sub>A05</sub>&ndash;L<sub>A95</sub> are energy means of the per-station estimates: a descriptive statistic for comparison, <strong>not</strong> true percentiles of the combined record, which need the raw time series. ` +
+        `${em.limit !== null ? 'The compliance flag compares the energy-mean L<sub>Aeq</sub> with the common limit.' : 'Stations have different limits, so no single compliance flag is given.'} ` +
+        `Method: Ahmadu (2026), <a class="underline" href="https://doi.org/10.5281/zenodo.24472853" target="_blank" rel="noopener">doi:10.5281/zenodo.24472853</a>. Exports include this row while it is on.`;
+      note.classList.remove('hidden');
+    }
+
+    function updateBatchMeanKpi() {
+      const valid = appState.batchRecords.filter((r) => r.valid);
+      const label = document.getElementById('kpiMeanLaeqLabel');
+      const value = document.getElementById('kpiMeanLaeq');
+      if (valid.length === 0) {
+        value.textContent = '--';
+      } else if (appState.showEnergyMean) {
+        const em = computeEnergyMeanSummary(valid);
+        value.textContent = `${em.laeq.toFixed(1)} dB`;
+        label.innerHTML = em.weighted ? 'Energy Mean L<sub>Aeq</sub> (T-weighted)' : 'Energy Mean L<sub>Aeq</sub>';
+        return;
+      } else {
+        value.textContent = `${(valid.reduce((s, r) => s + r.laeq, 0) / valid.length).toFixed(1)} dB`;
+      }
+      label.innerHTML = appState.showEnergyMean ? 'Energy Mean L<sub>Aeq</sub>' : 'Arithmetic Mean L<sub>Aeq</sub>';
+    }
+
+    function setEnergyMean(on) {
+      appState.showEnergyMean = Boolean(on);
+      ['sessionEnergyMeanToggle', 'batchEnergyMeanToggle'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = appState.showEnergyMean;
+      });
+      persistSettingsToStorage();
+      renderSessionLog();
+      if (appState.batchRecords.length > 0) {
+        updateBatchMeanKpi();
+        renderBatchTable();
+      }
+      showToast(appState.showEnergyMean ? 'Energy-mean summary row added to the session log and batch table.' : 'Summary row hidden.');
     }
 
     function downloadBatchCsv() {
@@ -3049,7 +3287,7 @@
         showToast('No batch records available to download.', 'error');
         return;
       }
-      const csvContent = buildCsvFromResults(appState.batchRecords);
+      const csvContent = buildCsvFromResults(appState.batchRecords, appState.showEnergyMean);
       const baseName = appState.batchSourceName || 'multi_station_compliance';
       triggerCsvDownload(csvContent, `${baseName}_calculated_Ln_compliance_${formatDateStamp()}.csv`);
       showToast('Downloaded calculated Ln & compliance CSV.');

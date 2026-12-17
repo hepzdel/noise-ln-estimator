@@ -197,6 +197,20 @@ Selecting **Custom Site-Specific Limit** unlocks direct numeric inputs for custo
    * Inspect the **Compliance Banner**, L<sub>A90</sub>, L<sub>A10</sub>, and L<sub>A50</sub> cards, secondary statistical strip (L<sub>A05</sub>, L<sub>A95</sub>, Range R, &sigma;, d<sub>2</sub>(N), N), and visual acoustic distribution bar with its dashed regulatory limit marker.
    * Tap **Copy Summary** for instant clipboard sharing or **Log Station to Session** to save the record into the persistent **Field Session Log**.
 
+5. **Energy-Mean Summary Across Stations (optional):**
+   * After logging several stations (e.g. `STN-01` … `STN-n`), tick **Energy-Mean Summary** on the Field Session Log. A highlighted **Summary (n=…)** row is added. Each column is treated as set out in Ahmadu (2026), *Energy Mean Noise Calculation* ([doi:10.5281/zenodo.24472853](https://doi.org/10.5281/zenodo.24472853)):
+
+     | Column | Summary statistic | Why |
+     | :--- | :--- | :--- |
+     | L<sub>Aeq</sub> | Energy mean, **L&#772; = 10&nbsp;log<sub>10</sub>[&Sigma;&nbsp;T<sub>i</sub>&middot;10<sup>L<sub>i</sub>/10</sup> / &Sigma;&nbsp;T<sub>i</sub>]** | L<sub>Aeq</sub> is itself an energy average (§4.1) |
+     | L<sub>A05</sub>–L<sub>A95</sub> | Energy mean of the per-station estimates, marked *descriptive* | Averaging percentiles does not give a true percentile of the combined record; that needs the raw time series (§4.4) |
+     | L<sub>Amax</sub> | Highest value (worst case) | An energy mean of maxima is not a maximum (§4.2) |
+     | L<sub>Amin</sub> | Arithmetic mean, with the range in the footnote | An energy mean of minima is dominated by the highest minimum (§4.3) |
+
+   * **Duration weighting:** when the stations' averaged durations T<sub>i</sub> differ, the energy means are weighted by duration (note's Equation 2) and the row says *duration-weighted*. When all durations are equal, the formula reduces to the plain energy mean 10&nbsp;log<sub>10</sub>[(1/n)&nbsp;&Sigma;&nbsp;10<sup>L<sub>i</sub>/10</sup>].
+   * If all stations share one limit, the energy-mean L<sub>Aeq</sub> is checked against it (COMPLIANT / EXCEEDANCE); otherwise the row shows **MIXED LIMITS**.
+   * The setting is shared with Mode 2 and remembered between visits. While it is on, **Export Session CSV** adds a `SUMMARY (n=…)` row whose `Skew_Diagnostic` cell states the statistic used for each column.
+
 ### 5.2 Mode 2: Batch CSV Upload & Multi-Station Processor
 
 1. **Configure Batch Fallback Defaults:**
@@ -210,7 +224,9 @@ Selecting **Custom Site-Specific Limit** unlocks direct numeric inputs for custo
 
 4. **Filter & Export:**
    * Review summary KPIs (**Total Stations**, **Compliant Stations**, **Exceedance Count**, **Mean L<sub>Aeq</sub>**).
+   * The table lists L<sub>A05</sub>, L<sub>A10</sub>, L<sub>A50</sub>, L<sub>A90</sub> and L<sub>A95</sub> for every station.
    * Filter the table by **All**, **Exceedances Only**, or **Compliant Only**, then click **Download Calculated CSV** to export the complete dataset.
+   * Tick **Energy-Mean Summary** to add the summary row (same rules as Mode 1, including duration weighting) for the stations currently shown, and to switch the KPI card from arithmetic to energy-mean L<sub>Aeq</sub>. The downloaded CSV then ends with a `SUMMARY (n=…)` row covering all valid stations.
 
 ## 6. CSV Input & Output Schema Reference
 
